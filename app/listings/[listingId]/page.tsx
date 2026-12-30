@@ -1,18 +1,18 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ListingDetailView } from "@/components/listings/listing-detail-view";
-import { getAllListingIds, getListingDetail } from "@/lib/listing-detail-data";
+import { fetchAdminListingDetail } from "@/lib/listings/admin-listings";
 
-export function generateStaticParams() {
-  return getAllListingIds().map((listingId) => ({ listingId }));
-}
+export const instant = false;
 
 export default async function ListingDetailPage({
   params,
 }: PageProps<"/listings/[listingId]">) {
+  await connection();
   const { listingId } = await params;
-  const detail = getListingDetail(listingId);
-  if (!detail) notFound();
+  const result = await fetchAdminListingDetail(listingId);
+  if (!result) notFound();
 
   return (
     <AdminShell
@@ -24,7 +24,7 @@ export default async function ListingDetailPage({
         searchPlaceholder: "Search listing, partner, or ID...",
       }}
     >
-      <ListingDetailView detail={detail} />
+      <ListingDetailView detail={result.detail} source={result.source} />
     </AdminShell>
   );
 }

@@ -131,3 +131,76 @@ export type BackendListingListPayload = {
   total: number;
   counts: BackendListingListCounts;
 };
+
+export type BackendListingFacility = {
+  id?: string;
+  name: string;
+  sport: string;
+  surface?: string;
+  priceFrom?: number;
+  slotDurationMinutes?: number;
+  features?: string[];
+  isActive?: boolean;
+};
+
+export type BackendListingAddon = {
+  id?: string;
+  title: string;
+  imageUrl?: string;
+  priceFrom?: number;
+  isActive?: boolean;
+};
+
+/** Full listing row from GET /admin/listings/{id} */
+export type BackendListing = {
+  id: string;
+  partnerId: string;
+  kind: BackendListingKind;
+  status: BackendListingStatus;
+  title: string;
+  slug?: string | null;
+  description?: string | null;
+  shortDetail?: string | null;
+  locationLabel: string;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  pincode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  coverImageUrl?: string | null;
+  galleryImageUrls?: string[];
+  sports?: string[];
+  amenities?: string[];
+  currency: string;
+  priceFrom?: number | null;
+  priceUnit?: string | null;
+  priceLabel?: string | null;
+  priceDisplay?: string | null;
+  kycRequired: boolean;
+  statusNote?: string | null;
+  rejectionReason?: string | null;
+  submittedAt?: string | null;
+  publishedAt?: string | null;
+  hiddenAt?: string | null;
+  venueType?: string | null;
+  courtCount?: number | null;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  minBookingHours?: number | null;
+  slotDurationMinutes?: number | null;
+  maxGuests?: number | null;
+  rules?: string | null;
+  facilities?: BackendListingFacility[];
+  addons?: BackendListingAddon[];
+  difficulty?: string | null;
+  durationLabel?: string | null;
+  maxParticipants?: number | null;
+  minParticipants?: number | null;
+  ratingAvg?: number | null;
+  ratingCount: number;
+  createdAt: string;
+  updatedAt: string;
+};

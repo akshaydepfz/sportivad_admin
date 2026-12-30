@@ -9,7 +9,11 @@ type ListingCoverImageProps = {
   className?: string;
 };
 
-export function ListingCoverImage({ src, alt, className = "w-10 h-8" }: ListingCoverImageProps) {
+export function ListingCoverImage({
+  src,
+  alt,
+  className = "w-10 h-8",
+}: ListingCoverImageProps) {
   const [failed, setFailed] = useState(false);
   const url = src?.trim();
 

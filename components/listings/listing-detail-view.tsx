@@ -1,10 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import type { ListingDetail, ListingDetailTab } from "@/lib/listing-detail-data";
+import { ListingCoverImage } from "@/components/listings/listing-cover-image";
+import { displayListingId } from "@/lib/listings/map-from-api";
+import { displayPartnerId } from "@/lib/partners/map-from-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -35,6 +37,10 @@ function statusBadge(status: ListingDetail["listing"]["status"]) {
       );
     case "Draft":
       return <Badge variant="neutral">Draft</Badge>;
+    case "Hidden":
+      return <Badge variant="neutral">Hidden</Badge>;
+    case "Archived":
+      return <Badge variant="neutral">Archived</Badge>;
     default:
       return (
         <Badge variant="warning" dot>
@@ -44,7 +50,24 @@ function statusBadge(status: ListingDetail["listing"]["status"]) {
   }
 }
 
-export function ListingDetailView({ detail }: { detail: ListingDetail }) {
+function aboutSectionTitle(type: ListingDetail["listing"]["type"]): string {
+  switch (type) {
+    case "Event":
+      return "About This Event";
+    case "Adventure":
+      return "About This Adventure";
+    default:
+      return "About This Venue";
+  }
+}
+
+export function ListingDetailView({
+  detail,
+  source = "mock",
+}: {
+  detail: ListingDetail;
+  source?: "api" | "mock";
+}) {
   const [activeTab, setActiveTab] = useState<ListingDetailTab>("overview");
   const { listing } = detail;
 
@@ -58,14 +81,18 @@ export function ListingDetailView({ detail }: { detail: ListingDetail }) {
         Back to All Listings
       </Link>
 
+      {source === "mock" ? (
+        <p className="font-label text-label-sm text-amber-accent">
+          Showing mock detail — sign in with a configured API to load live listing data.
+        </p>
+      ) : null}
+
       <section className="bg-surface border border-border rounded-lg overflow-hidden">
         <div className="p-gutter-xl border-b border-border flex flex-col lg:flex-row gap-gutter-xl">
-          <Image
+          <ListingCoverImage
             src={listing.thumbnail}
             alt=""
-            width={160}
-            height={120}
-            className="w-full lg:w-40 h-32 rounded-md object-cover border border-border shrink-0"
+            className="w-full lg:w-40 h-32 lg:h-28 rounded-md"
           />
           <div className="flex-1 min-w-0 space-y-gutter-md">
             <div className="flex flex-wrap items-start justify-between gap-gutter-md">
@@ -76,8 +103,8 @@ export function ListingDetailView({ detail }: { detail: ListingDetail }) {
                   </h1>
                   {statusBadge(listing.status)}
                 </div>
-                <p className="font-label text-label-lg text-primary tabular-nums mt-0.5">
-                  {listing.id}
+                <p className="font-label text-label-lg text-primary tabular-nums mt-0.5" title={listing.id}>
+                  {displayListingId(listing.id)}
                 </p>
                 <p className="font-body text-body-sm text-muted-text mt-gutter-xs">
                   {listing.type} · {listing.category} · Submitted {detail.submittedDate}
@@ -230,7 +257,7 @@ function OverviewPanel({ detail }: { detail: ListingDetail }) {
   return (
     <div className="space-y-gutter-xl">
       <article>
-        <SectionTitle>About This Venue</SectionTitle>
+        <SectionTitle>{aboutSectionTitle(listing.type)}</SectionTitle>
         <p className="font-body text-body-md text-on-surface">{detail.about}</p>
         <DlGrid
           items={[
@@ -247,8 +274,22 @@ function OverviewPanel({ detail }: { detail: ListingDetail }) {
         <SectionTitle>Listing Information</SectionTitle>
         <DlGrid
           items={[
-            { term: "Listing ID", value: listing.id },
-            { term: "Partner ID", value: detail.partnerId },
+            {
+              term: "Listing ID",
+              value: (
+                <span title={listing.id} className="tabular-nums">
+                  {displayListingId(listing.id)}
+                </span>
+              ),
+            },
+            {
+              term: "Partner ID",
+              value: (
+                <span title={detail.partnerId} className="tabular-nums">
+                  {displayPartnerId(detail.partnerId)}
+                </span>
+              ),
+            },
             { term: "Created Date", value: detail.createdDate },
             { term: "Last Updated", value: detail.lastUpdated },
             { term: "Submitted", value: detail.submittedDate },
@@ -414,13 +455,11 @@ function MediaPanel({ detail }: { detail: ListingDetail }) {
       <SectionTitle>Media Gallery ({detail.mediaUrls.length} Photos)</SectionTitle>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-gutter-md">
         {detail.mediaUrls.map((url, i) => (
-          <Image
+          <ListingCoverImage
             key={`${url}-${i}`}
             src={url}
-            alt=""
-            width={320}
-            height={200}
-            className="w-full h-36 rounded-md object-cover border border-border"
+            alt={`Listing photo ${i + 1}`}
+            className="w-full h-36 rounded-md"
           />
         ))}
       </div>
@@ -436,6 +475,26 @@ function LocationPanel({ detail }: { detail: ListingDetail }) {
         <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden />
         {detail.address}
       </p>
+      <table className="w-full text-left border border-border rounded-lg overflow-hidden">
+        <tbody className="divide-y divide-border">
+          <tr>
+            <th className="px-gutter-md py-gutter-sm font-label text-label-md text-muted-text bg-surface-subtle w-36">
+              Label
+            </th>
+            <td className="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface">
+              {detail.listing.city}
+            </td>
+          </tr>
+          <tr>
+            <th className="px-gutter-md py-gutter-sm font-label text-label-md text-muted-text bg-surface-subtle">
+              Address
+            </th>
+            <td className="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface">
+              {detail.address}
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <div className="h-48 rounded-lg border border-border bg-surface-subtle flex items-center justify-center">
         <span className="font-label text-label-md text-muted-text">Map preview</span>
       </div>
@@ -451,7 +510,14 @@ function PartnerPanel({ detail }: { detail: ListingDetail }) {
       <DlGrid
         items={[
           { term: "Partner", value: listing.partnerName },
-          { term: "Partner ID", value: detail.partnerId },
+          {
+            term: "Partner ID",
+            value: (
+              <span title={detail.partnerId} className="tabular-nums">
+                {displayPartnerId(detail.partnerId)}
+              </span>
+            ),
+          },
           { term: "Contact", value: detail.partnerContact.name },
           { term: "Email", value: detail.partnerContact.email },
           { term: "Phone", value: detail.partnerContact.phone },

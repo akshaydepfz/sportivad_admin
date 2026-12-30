@@ -15,7 +15,10 @@ import {
   type ListingTab,
   type ListingTypeTab,
 } from "@/lib/listings-data";
-import type { BackendListingListPayload } from "@/lib/sportivad/api-types";
+import type { ListingDetail } from "@/lib/listing-detail-data";
+import { getListingDetail } from "@/lib/listing-detail-data";
+import { mapBackendListingDetail } from "@/lib/listings/map-detail-from-api";
+import type { BackendListing, BackendListingListPayload, BackendPartner } from "@/lib/sportivad/api-types";
 import { getAccessTokenFromCookies } from "@/lib/auth/session.server";
 import {
   isSportivadApiConfigured,
@@ -84,6 +87,49 @@ export async function fetchAdminListingsList(options: {
     tabCounts: mapListingTabCounts(data.counts),
     typeCounts: mapListingTypeCounts(data.counts),
     stats: mapListingStats(data.counts),
+    source: "api",
+  };
+}
+
+export type AdminListingDetailResult = {
+  detail: ListingDetail;
+  source: "api" | "mock";
+};
+
+export async function fetchAdminListingDetail(
+  listingId: string
+): Promise<AdminListingDetailResult | null> {
+  const token = await adminAccessToken();
+  if (!token) {
+    const detail = getListingDetail(listingId);
+    return detail ? { detail, source: "mock" } : null;
+  }
+
+  let row: BackendListing;
+  try {
+    row = await sportivadBearerFetch<BackendListing>(
+      `/admin/listings/${encodeURIComponent(listingId)}`,
+      token
+    );
+  } catch (e) {
+    if (e instanceof SportivadApiErrorResponse && e.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+
+  let partner: BackendPartner | null = null;
+  try {
+    partner = await sportivadBearerFetch<BackendPartner>(
+      `/admin/partners/${encodeURIComponent(row.partnerId)}`,
+      token
+    );
+  } catch {
+    partner = null;
+  }
+
+  return {
+    detail: mapBackendListingDetail(row, partner),
     source: "api",
   };
 }
