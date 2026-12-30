@@ -243,6 +243,62 @@ export type BackendBooking = BackendAdminBookingItem & {
   updatedAt: string;
 };
 
+export type BackendUser = {
+  id: string;
+  firebaseUid: string;
+  phoneNumber: string;
+  fullName?: string | null;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
+  city?: string | null;
+  interests: string[];
+  avatarUrl?: string | null;
+  profileCompleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BackendAdminCustomerItem = BackendUser & {
+  bookingCount: number;
+  totalSpent: number;
+  lastBookingAt?: string | null;
+};
+
+export type BackendCustomerListCounts = {
+  all: number;
+  active: number;
+  inactive: number;
+  suspended: number;
+  withBookings: number;
+  newThisMonth: number;
+};
+
+export type BackendCustomerListPayload = {
+  customers: BackendAdminCustomerItem[];
+  total: number;
+  counts: BackendCustomerListCounts;
+};
+
+export type BackendAdminCustomerBookingRow = {
+  id: string;
+  bookingId: string;
+  venueTitle: string;
+  partnerId: string;
+  amount: number;
+  paymentMethod: string;
+  paymentStatus: BackendPaymentStatus;
+  status: BackendBookingStatus;
+  startAt: string;
+};
+
+export type BackendCustomerDetail = {
+  customer: BackendAdminCustomerItem;
+  bookings: BackendAdminCustomerBookingRow[];
+  completedBookings: number;
+  cancelledBookings: number;
+};
+
 export type BackendListing = {
   id: string;
   partnerId: string;

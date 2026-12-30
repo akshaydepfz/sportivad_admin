@@ -78,7 +78,13 @@ function bookingStatusBadge(status: CustomerDetail["recentBookings"][0]["status"
   }
 }
 
-export function CustomerDetailView({ detail }: { detail: CustomerDetail }) {
+export function CustomerDetailView({
+  detail,
+  source = "mock",
+}: {
+  detail: CustomerDetail;
+  source?: "api" | "mock";
+}) {
   const [activeTab, setActiveTab] = useState<CustomerDetailTab>("overview");
   const { customer } = detail;
 
@@ -97,6 +103,12 @@ export function CustomerDetailView({ detail }: { detail: CustomerDetail }) {
         <ArrowLeft className="w-4 h-4" aria-hidden />
         Back to Customers
       </Link>
+
+      {source === "mock" ? (
+        <p className="font-label text-label-sm text-amber-accent">
+          Showing mock customer detail — sign in with a configured API for live data.
+        </p>
+      ) : null}
 
       <section className="bg-surface border border-border rounded-lg overflow-hidden">
         <div className="p-gutter-xl border-b border-border space-y-gutter-lg">

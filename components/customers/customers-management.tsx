@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarCheck,
   Download,
@@ -12,15 +12,9 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import {
-  type Customer,
-  type CustomerTab,
-  customerListTotal,
-  customerStats,
-  customerTabCounts,
-  customers,
-  formatCustomerSpend,
-} from "@/lib/customers-data";
+import type { AdminCustomersListResult } from "@/lib/customers/admin-customers";
+import { displayCustomerId } from "@/lib/customers/map-from-api";
+import { type Customer, type CustomerTab, formatCustomerSpend } from "@/lib/customers-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -54,10 +48,11 @@ function statusBadge(status: Customer["status"]) {
   }
 }
 
-export function CustomersManagement() {
+export function CustomersManagement({ initial }: { initial: AdminCustomersListResult }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<CustomerTab>("All");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [regPeriod, setRegPeriod] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [city, setCity] = useState("All");
@@ -65,27 +60,64 @@ export function CustomersManagement() {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [modal, setModal] = useState<"suspend" | "activate" | null>(null);
   const [modalCustomer, setModalCustomer] = useState<Customer | null>(null);
+  const [listState, setListState] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const skipNextFetch = useRef(true);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [search]);
+
+  useEffect(() => {
+    if (skipNextFetch.current && activeTab === "All" && debouncedSearch === "") {
+      skipNextFetch.current = false;
+      return;
+    }
+    skipNextFetch.current = false;
+
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const params = new URLSearchParams({ tab: activeTab });
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        const res = await fetch(`/api/admin/customers?${params.toString()}`);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error ?? "Failed to load customers");
+        }
+        const data = (await res.json()) as AdminCustomersListResult;
+        if (!cancelled) setListState(data);
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Failed to load customers");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, debouncedSearch]);
+
+  const { stats, tabCounts, total, source } = listState;
 
   const filtered = useMemo(() => {
-    return customers.filter((c) => {
-      if (activeTab !== "All" && c.status !== activeTab) return false;
+    return listState.customers.filter((c) => {
       if (statusFilter !== "All" && c.status !== statusFilter) return false;
       if (regPeriod !== "All" && c.regPeriod !== regPeriod) return false;
       if (city !== "All" && c.city !== city) return false;
       if (activity === "Has Bookings" && c.bookings === 0) return false;
       if (activity === "No Bookings" && c.bookings > 0) return false;
       if (activity === "10+ Bookings" && c.bookings < 10) return false;
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.id.toLowerCase().includes(q) ||
-        c.phone.includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.city.toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [activeTab, search, regPeriod, statusFilter, city, activity]);
+  }, [listState.customers, regPeriod, statusFilter, city, activity]);
 
   function clearFilters() {
     setRegPeriod("All");
@@ -115,6 +147,12 @@ export function CustomersManagement() {
           </h1>
           <p className="font-body text-body-md text-muted-text mt-gutter-xs">
             Manage registered customers, monitor engagement and view customer activity.
+            {source === "mock" ? (
+              <span className="block text-label-sm text-amber-accent mt-gutter-xs">
+                Using mock data — set SPORTIVAD_API_BASE_URL and sign in to load live customers from
+                the API.
+              </span>
+            ) : null}
           </p>
         </div>
         <Button variant="secondary" className="py-gutter-sm text-label-lg">
@@ -129,27 +167,27 @@ export function CustomersManagement() {
       >
         <KpiCard
           label="Total Customers"
-          value={customerStats.total.value}
-          footnote={customerStats.total.footnote}
+          value={stats.total.value}
+          footnote={stats.total.footnote}
           icon={Users}
         />
         <KpiCard
           label="Active Customers"
-          value={customerStats.active.value}
-          footnote={customerStats.active.footnote}
+          value={stats.active.value}
+          footnote={stats.active.footnote}
           icon={UserCheck}
           tint="primary"
         />
         <KpiCard
           label="New This Month"
-          value={customerStats.newThisMonth.value}
-          footnote={customerStats.newThisMonth.footnote}
+          value={stats.newThisMonth.value}
+          footnote={stats.newThisMonth.footnote}
           icon={UserPlus}
         />
         <KpiCard
           label="With Bookings"
-          value={customerStats.withBookings.value}
-          footnote={customerStats.withBookings.footnote}
+          value={stats.withBookings.value}
+          footnote={stats.withBookings.footnote}
           icon={CalendarCheck}
         />
       </section>
@@ -184,7 +222,7 @@ export function CustomersManagement() {
                         : "bg-surface-subtle text-muted-text"
                     }`}
                   >
-                    {formatTabCount(customerTabCounts[tab.id])}
+                    {formatTabCount(tabCounts[tab.id])}
                   </span>
                 </button>
               );
@@ -258,7 +296,22 @@ export function CustomersManagement() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {loadError ? (
+          <p className="px-gutter-lg py-gutter-md font-label text-label-sm text-error" role="alert">
+            {loadError}
+          </p>
+        ) : null}
+
+        <div className="overflow-x-auto relative">
+          {loading ? (
+            <div
+              className="absolute inset-0 bg-surface/60 z-10 flex items-center justify-center"
+              aria-busy="true"
+              aria-label="Loading customers"
+            >
+              <span className="font-label text-label-md text-muted-text">Loading…</span>
+            </div>
+          ) : null}
           <table className="w-full min-w-[960px] text-left">
             <thead className="bg-surface-subtle/80 border-b border-border">
               <tr className="font-label text-label-sm text-muted-text uppercase tracking-wide">
@@ -310,7 +363,7 @@ export function CustomersManagement() {
                         <div>
                           <p className="font-label text-label-md text-on-surface">{customer.name}</p>
                           <p className="font-label text-label-sm text-muted-text tabular-nums">
-                            {customer.id}
+                            {displayCustomerId(customer.id)}
                           </p>
                         </div>
                       </div>
@@ -390,7 +443,7 @@ export function CustomersManagement() {
 
         <footer className="px-gutter-lg py-gutter-md border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
           <p className="font-body text-body-sm text-muted-text tabular-nums">
-            Showing 1–{filtered.length} of {formatTabCount(customerListTotal)} customers
+            Showing 1–{filtered.length} of {formatTabCount(total)} customers
           </p>
           <nav aria-label="Table pagination" className="flex items-center gap-gutter-xs">
             <button

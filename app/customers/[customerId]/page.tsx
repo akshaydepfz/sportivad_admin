@@ -1,18 +1,18 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CustomerDetailView } from "@/components/customers/customer-detail-view";
-import { getAllCustomerIds, getCustomerDetail } from "@/lib/customer-detail-data";
+import { fetchAdminCustomerDetail } from "@/lib/customers/admin-customers";
 
-export function generateStaticParams() {
-  return getAllCustomerIds().map((customerId) => ({ customerId }));
-}
+export const instant = false;
 
 export default async function CustomerDetailPage({
   params,
 }: PageProps<"/customers/[customerId]">) {
+  await connection();
   const { customerId } = await params;
-  const detail = getCustomerDetail(customerId);
-  if (!detail) notFound();
+  const result = await fetchAdminCustomerDetail(customerId);
+  if (!result) notFound();
 
   return (
     <AdminShell
@@ -24,7 +24,7 @@ export default async function CustomerDetailPage({
         searchPlaceholder: "Search name, ID, phone, email or city...",
       }}
     >
-      <CustomerDetailView detail={detail} />
+      <CustomerDetailView detail={result.detail} source={result.source} />
     </AdminShell>
   );
 }
