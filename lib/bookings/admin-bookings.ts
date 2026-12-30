@@ -11,7 +11,14 @@ import {
   type Booking,
   type BookingTab,
 } from "@/lib/bookings-data";
-import type { BackendBookingListPayload } from "@/lib/sportivad/api-types";
+import type { BookingDetail } from "@/lib/booking-detail-data";
+import { getBookingDetail } from "@/lib/booking-detail-data";
+import { mapBackendBookingDetail } from "@/lib/bookings/map-detail-from-api";
+import type {
+  BackendBooking,
+  BackendBookingListPayload,
+  BackendPartner,
+} from "@/lib/sportivad/api-types";
 import { getAccessTokenFromCookies } from "@/lib/auth/session.server";
 import {
   isSportivadApiConfigured,
@@ -75,6 +82,49 @@ export async function fetchAdminBookingsList(options: {
     total: data.total,
     tabCounts: mapBookingTabCounts(data.counts),
     stats: mapBookingStats(data.counts),
+    source: "api",
+  };
+}
+
+export type AdminBookingDetailResult = {
+  detail: BookingDetail;
+  source: "api" | "mock";
+};
+
+export async function fetchAdminBookingDetail(
+  bookingId: string
+): Promise<AdminBookingDetailResult | null> {
+  const token = await adminAccessToken();
+  if (!token) {
+    const detail = getBookingDetail(bookingId);
+    return detail ? { detail, source: "mock" } : null;
+  }
+
+  let row: BackendBooking;
+  try {
+    row = await sportivadBearerFetch<BackendBooking>(
+      `/admin/bookings/${encodeURIComponent(bookingId)}`,
+      token
+    );
+  } catch (e) {
+    if (e instanceof SportivadApiErrorResponse && e.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+
+  let partner: BackendPartner | null = null;
+  try {
+    partner = await sportivadBearerFetch<BackendPartner>(
+      `/admin/partners/${encodeURIComponent(row.partnerId)}`,
+      token
+    );
+  } catch {
+    partner = null;
+  }
+
+  return {
+    detail: mapBackendBookingDetail(row, partner),
     source: "api",
   };
 }

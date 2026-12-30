@@ -203,6 +203,46 @@ export type BackendBookingListPayload = {
   counts: BackendBookingListCounts;
 };
 
+export type BackendBookingAddonLine = {
+  id?: string;
+  title: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+};
+
+export type BackendAmountBreakdown = {
+  subtotal: number;
+  addonsTotal?: number;
+  serviceFee: number;
+  tax: number;
+  discount: number;
+  total: number;
+  addons?: BackendBookingAddonLine[];
+};
+
+/** Full booking from GET /admin/bookings/{id} */
+export type BackendBooking = BackendAdminBookingItem & {
+  participantCount: number;
+  sport: string;
+  durationHours: number;
+  amountBreakdown: BackendAmountBreakdown;
+  addons?: BackendBookingAddonLine[];
+  gateCode: string;
+  paidOnline: boolean;
+  paymentLabel?: string;
+  coverImageUrl?: string | null;
+  notes?: string | null;
+  cancellationReason?: string | null;
+  cancelledBy?: string | null;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  checkedInAt?: string | null;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  updatedAt: string;
+};
+
 export type BackendListing = {
   id: string;
   partnerId: string;

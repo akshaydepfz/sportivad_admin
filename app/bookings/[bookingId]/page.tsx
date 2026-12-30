@@ -1,18 +1,18 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { BookingDetailView } from "@/components/bookings/booking-detail-view";
-import { getAllBookingIds, getBookingDetail } from "@/lib/booking-detail-data";
+import { fetchAdminBookingDetail } from "@/lib/bookings/admin-bookings";
 
-export function generateStaticParams() {
-  return getAllBookingIds().map((bookingId) => ({ bookingId }));
-}
+export const instant = false;
 
 export default async function BookingDetailPage({
   params,
 }: PageProps<"/bookings/[bookingId]">) {
+  await connection();
   const { bookingId } = await params;
-  const detail = getBookingDetail(bookingId);
-  if (!detail) notFound();
+  const result = await fetchAdminBookingDetail(bookingId);
+  if (!result) notFound();
 
   return (
     <AdminShell
@@ -24,7 +24,7 @@ export default async function BookingDetailPage({
         searchPlaceholder: "Search booking ID, customer, venue or partner...",
       }}
     >
-      <BookingDetailView detail={detail} />
+      <BookingDetailView detail={result.detail} source={result.source} />
     </AdminShell>
   );
 }

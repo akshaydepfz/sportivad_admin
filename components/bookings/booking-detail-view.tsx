@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -13,8 +12,10 @@ import {
   MoreHorizontal,
   QrCode,
 } from "lucide-react";
+import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import type { BookingDetail } from "@/lib/booking-detail-data";
 import { formatBookingAmount } from "@/lib/bookings-data";
+import { displayPartnerId } from "@/lib/partners/map-from-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -72,7 +73,13 @@ function paymentBadge(status: BookingDetail["booking"]["paymentStatus"]) {
   }
 }
 
-export function BookingDetailView({ detail }: { detail: BookingDetail }) {
+export function BookingDetailView({
+  detail,
+  source = "mock",
+}: {
+  detail: BookingDetail;
+  source?: "api" | "mock";
+}) {
   const { booking } = detail;
   const [showGatewayLogs, setShowGatewayLogs] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -88,6 +95,12 @@ export function BookingDetailView({ detail }: { detail: BookingDetail }) {
         <ArrowLeft className="w-4 h-4" aria-hidden />
         Back to All Bookings
       </Link>
+
+      {source === "mock" ? (
+        <p className="font-label text-label-sm text-amber-accent">
+          Showing mock booking detail — sign in with a configured API for live data.
+        </p>
+      ) : null}
 
       <section className="bg-surface border border-border rounded-lg overflow-hidden">
         <div className="p-gutter-xl border-b border-border space-y-gutter-lg">
@@ -162,12 +175,10 @@ export function BookingDetailView({ detail }: { detail: BookingDetail }) {
               }
             >
               <div className="flex gap-gutter-lg">
-                <Image
+                <ListingCoverImage
                   src={detail.listingThumbnail}
                   alt=""
-                  width={96}
-                  height={72}
-                  className="w-24 h-[4.5rem] rounded-md object-cover border border-border shrink-0"
+                  className="w-24 h-[4.5rem] rounded-md"
                 />
                 <div className="min-w-0 space-y-1">
                   <h3 className="font-headline text-headline-sm text-on-surface">{detail.listingTitle}</h3>
@@ -216,8 +227,11 @@ export function BookingDetailView({ detail }: { detail: BookingDetail }) {
                       {detail.partnerStatus}
                     </Badge>
                   </div>
-                  <p className="font-label text-label-md text-primary tabular-nums mt-0.5">
-                    {booking.partnerId}
+                  <p
+                    className="font-label text-label-md text-primary tabular-nums mt-0.5"
+                    title={booking.partnerId}
+                  >
+                    {displayPartnerId(booking.partnerId)}
                   </p>
                 </div>
               </div>
