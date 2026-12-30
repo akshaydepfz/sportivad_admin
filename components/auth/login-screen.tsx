@@ -39,7 +39,12 @@ export function LoginScreen() {
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) {
-        setError(data?.error ?? "Sign in failed. Check your credentials and try again.");
+        setError(
+          data?.error ??
+            (res.status === 503
+              ? "Sign-in is not configured on this server. Contact your administrator."
+              : "Sign in failed. Check your credentials and try again.")
+        );
         return;
       }
       const destination =

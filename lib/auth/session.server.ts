@@ -30,12 +30,18 @@ export async function getAdminSession(): Promise<BackendSuperAdmin | null> {
 
 export async function setAdminSessionCookie(
   accessToken: string,
-  remember: boolean
+  remember: boolean,
+  options?: { secure?: boolean }
 ): Promise<void> {
   const jar = await cookies();
+  const secure =
+    options?.secure ??
+    (process.env.ADMIN_SESSION_COOKIE_SECURE === "true" ||
+      (process.env.ADMIN_SESSION_COOKIE_SECURE !== "false" &&
+        process.env.NODE_ENV === "production"));
   jar.set(ADMIN_SESSION_COOKIE, accessToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     maxAge: remember ? SESSION_REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS,

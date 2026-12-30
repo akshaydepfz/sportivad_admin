@@ -2,6 +2,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Copy `.env.example` to `.env.local` and set `SPORTIVAD_API_BASE_URL` to your Sportivad Go API (same host you use in Postman). The admin UI signs in through Next.js at `/api/auth/login`, which calls `POST /admin/auth/login` on that API.
+
 First, run the development server:
 
 ```bash
