@@ -23,9 +23,7 @@ export function Sidebar({
           href="/"
           className="flex items-center gap-gutter-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
-          <span className="w-8 h-8 rounded-sm bg-primary flex items-center justify-center shrink-0">
-            <SportivadLogoMark />
-          </span>
+          <SportivadLogoMark className="w-8 h-8" />
           <span className="flex items-center gap-gutter-xs">
             <span className="font-title text-title-sm text-primary tracking-tight font-semibold">
               SPORTIVAD

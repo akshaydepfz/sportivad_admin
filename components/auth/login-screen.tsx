@@ -262,15 +262,7 @@ function BrandLockup({
       className={`inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm ${className}`}
     >
       <span className="flex items-center gap-gutter-sm">
-        <span
-          className={
-            onDark
-              ? "w-9 h-9 rounded-sm bg-on-primary/10 border border-on-primary/15 flex items-center justify-center shrink-0"
-              : "w-9 h-9 rounded-sm bg-primary flex items-center justify-center shrink-0"
-          }
-        >
-          <SportivadLogoMark className="w-[18px] h-[18px]" />
-        </span>
+        <SportivadLogoMark className="w-9 h-9" />
         <span className="flex items-center gap-gutter-xs">
           <span
             className={`font-title text-title-sm tracking-tight font-semibold ${
