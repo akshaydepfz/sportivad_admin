@@ -1,11 +1,25 @@
-import { Suspense } from "react";
-import { PartnersPageContent } from "@/components/partners/partners-page-content";
-import { PartnersListSkeleton } from "@/components/partners/partners-list-skeleton";
+import { connection } from "next/server";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { PartnersManagement } from "@/components/partners/partners-management";
+import { fetchAdminPartnersList } from "@/lib/partners/admin-partners";
 
-export default function PartnersPage() {
+/** Partners list loads live data from the Sportivad API when configured. */
+export const instant = false;
+
+export default async function PartnersPage() {
+  await connection();
+  const initial = await fetchAdminPartnersList({ tab: "All" });
+
   return (
-    <Suspense fallback={<PartnersListSkeleton />}>
-      <PartnersPageContent />
-    </Suspense>
+    <AdminShell
+      activeNavId="partners"
+      showNotificationStrip={false}
+      header={{
+        breadcrumb: { parent: "Management", current: "Partners" },
+        searchPlaceholder: "Search partners...",
+      }}
+    >
+      <PartnersManagement initial={initial} />
+    </AdminShell>
   );
 }
