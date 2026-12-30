@@ -152,6 +152,57 @@ export type BackendListingAddon = {
 };
 
 /** Full listing row from GET /admin/listings/{id} */
+export type BackendBookingStatus =
+  | "pending_payment"
+  | "upcoming"
+  | "checked_in"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
+export type BackendPaymentStatus = "pending" | "paid" | "failed" | "refunded";
+
+export type BackendAdminBookingItem = {
+  id: string;
+  bookingId: string;
+  userId: string;
+  partnerId: string;
+  venueId: string;
+  facilityId?: string | null;
+  listingId?: string | null;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string | null;
+  courtName: string;
+  venueTitle: string;
+  venueAddress: string;
+  startAt: string;
+  endAt: string;
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  paymentStatus: BackendPaymentStatus;
+  status: BackendBookingStatus;
+  createdAt: string;
+  partnerDisplayName?: string | null;
+  listingKind?: string | null;
+  listingCity?: string | null;
+};
+
+export type BackendBookingListCounts = {
+  all: number;
+  upcoming: number;
+  checkedIn: number;
+  completed: number;
+  cancelled: number;
+};
+
+export type BackendBookingListPayload = {
+  bookings: BackendAdminBookingItem[];
+  total: number;
+  counts: BackendBookingListCounts;
+};
+
 export type BackendListing = {
   id: string;
   partnerId: string;

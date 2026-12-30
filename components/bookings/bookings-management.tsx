@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarCheck,
   CheckCircle2,
@@ -11,12 +12,10 @@ import {
   Search,
   XCircle,
 } from "lucide-react";
+import type { AdminBookingsListResult } from "@/lib/bookings/admin-bookings";
 import {
   type Booking,
   type BookingTab,
-  bookingStats,
-  bookingTabCounts,
-  bookings,
   formatBookingAmount,
 } from "@/lib/bookings-data";
 import { Badge } from "@/components/ui/badge";
@@ -92,37 +91,77 @@ function paymentBadge(status: Booking["paymentStatus"]) {
   }
 }
 
-export function BookingsManagement() {
+export function BookingsManagement({ initial }: { initial: AdminBookingsListResult }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<BookingTab>("All");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [partner, setPartner] = useState("All");
   const [city, setCity] = useState("All");
   const [listingType, setListingType] = useState("All");
   const [paymentStatus, setPaymentStatus] = useState("All");
   const [bookingStatusFilter, setBookingStatusFilter] = useState("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [detailId, setDetailId] = useState<string | null>("SPT-10284");
+  const [listState, setListState] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const skipNextFetch = useRef(true);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [search]);
+
+  useEffect(() => {
+    if (skipNextFetch.current && activeTab === "All" && debouncedSearch === "") {
+      skipNextFetch.current = false;
+      return;
+    }
+    skipNextFetch.current = false;
+
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const params = new URLSearchParams({ tab: activeTab });
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        const res = await fetch(`/api/admin/bookings?${params.toString()}`);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error ?? "Failed to load bookings");
+        }
+        const data = (await res.json()) as AdminBookingsListResult;
+        if (!cancelled) {
+          setListState(data);
+          setSelected(new Set());
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Failed to load bookings");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, debouncedSearch]);
 
   const filtered = useMemo(() => {
-    return bookings.filter((b) => {
-      if (activeTab !== "All" && b.bookingStatus !== activeTab) return false;
+    return listState.bookings.filter((b) => {
       if (bookingStatusFilter !== "All" && b.bookingStatus !== bookingStatusFilter) return false;
       if (paymentStatus !== "All" && b.paymentStatus !== paymentStatus) return false;
       if (listingType !== "All" && b.listingType !== listingType) return false;
       if (partner !== "All" && b.partner !== partner) return false;
       if (city !== "All" && b.city !== city) return false;
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      return (
-        b.id.toLowerCase().includes(q) ||
-        b.customer.toLowerCase().includes(q) ||
-        b.listing.toLowerCase().includes(q) ||
-        b.partner.toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [activeTab, search, partner, city, listingType, paymentStatus, bookingStatusFilter]);
+  }, [listState.bookings, partner, city, listingType, paymentStatus, bookingStatusFilter]);
 
-  const detail = bookings.find((b) => b.id === detailId) ?? null;
+  const { stats, tabCounts, total, source } = listState;
   const allSelected = filtered.length > 0 && filtered.every((b) => selected.has(b.id));
 
   function toggleAll() {
@@ -160,6 +199,12 @@ export function BookingsManagement() {
           </h1>
           <p className="font-body text-body-md text-muted-text mt-gutter-xs">
             Manage all customer bookings across the Sportivad platform.
+            {source === "mock" ? (
+              <span className="block text-label-sm text-amber-accent mt-gutter-xs">
+                Using mock data — set SPORTIVAD_API_BASE_URL and sign in to load live bookings from
+                the API.
+              </span>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-md">
@@ -186,35 +231,35 @@ export function BookingsManagement() {
       >
         <StatCard
           label="Total Bookings"
-          value={bookingStats.total.value}
-          footnote={bookingStats.total.footnote}
+          value={stats.total.value}
+          footnote={stats.total.footnote}
           icon={CalendarCheck}
         />
         <StatCard
           label="Upcoming"
-          value={bookingStats.upcoming.value}
-          footnote={bookingStats.upcoming.footnote}
+          value={stats.upcoming.value}
+          footnote={stats.upcoming.footnote}
           icon={Clock}
           variant="primary"
         />
         <StatCard
           label="Completed"
-          value={bookingStats.completed.value}
-          footnote={bookingStats.completed.footnote}
+          value={stats.completed.value}
+          footnote={stats.completed.footnote}
           icon={CheckCircle2}
           iconTint="success"
         />
         <StatCard
           label="Checked In"
-          value={bookingStats.checkedIn.value}
-          footnote={bookingStats.checkedIn.footnote}
+          value={stats.checkedIn.value}
+          footnote={stats.checkedIn.footnote}
           icon={LogIn}
           variant="lime"
         />
         <StatCard
           label="Cancelled"
-          value={bookingStats.cancelled.value}
-          footnote={bookingStats.cancelled.footnote}
+          value={stats.cancelled.value}
+          footnote={stats.cancelled.footnote}
           icon={XCircle}
         />
       </section>
@@ -248,77 +293,13 @@ export function BookingsManagement() {
                       : "bg-surface-subtle text-muted-text"
                   }`}
                 >
-                  {formatTabCount(bookingTabCounts[tab.id])}
+                  {formatTabCount(tabCounts[tab.id])}
                 </span>
               </button>
             );
           })}
         </div>
       </div>
-
-      {detail ? (
-        <article className="bg-surface border border-border rounded-lg p-gutter-xl space-y-gutter-lg">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-gutter-lg">
-            <div>
-              <p className="font-label text-label-lg text-primary tabular-nums">#{detail.id}</p>
-              <div className="flex flex-wrap items-center gap-gutter-sm mt-1">
-                {bookingStatusBadge(detail.bookingStatus)}
-                {paymentBadge(detail.paymentStatus)}
-              </div>
-              <p className="font-body text-body-sm text-muted-text mt-gutter-sm">
-                Created {detail.createdAt}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-gutter-sm items-center">
-              <Link
-                href={`/bookings/${detail.id}`}
-                className="inline-flex items-center font-label text-label-md text-primary hover:underline"
-              >
-                View full details
-              </Link>
-              <Button variant="secondary" className="text-danger-accent text-label-md py-1.5">
-                Cancel Booking
-              </Button>
-              <Button variant="secondary" className="text-label-md py-1.5">
-                Issue Refund
-              </Button>
-              <Button variant="secondary" className="text-label-md py-1.5">
-                Download Invoice
-              </Button>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-2 gap-gutter-xl">
-            <div className="space-y-gutter-md">
-              <h3 className="font-headline text-headline-md text-on-surface">Customer Information</h3>
-              <p className="font-label text-label-md text-muted-text tabular-nums">{detail.customerId}</p>
-              <div className="flex items-center gap-gutter-md">
-                <span className="w-10 h-10 rounded-sm bg-primary-tint text-primary font-label text-label-lg flex items-center justify-center">
-                  {detail.initials}
-                </span>
-                <div>
-                  <p className="font-label text-label-lg text-on-surface">{detail.customer}</p>
-                  <p className="font-body text-body-sm text-muted-text">{detail.email}</p>
-                  <p className="font-body text-body-sm text-muted-text">{detail.phone}</p>
-                </div>
-              </div>
-              <button type="button" className="font-label text-label-md text-primary hover:underline">
-                View Customer Profile
-              </button>
-            </div>
-            <div className="space-y-gutter-md">
-              <h3 className="font-headline text-headline-md text-on-surface">Listing Information</h3>
-              <DlItem label="Listing" value={detail.listing} />
-              <DlItem label="Listing ID" value={detail.listingId} link={`/listings/${detail.listingId}`} />
-              <DlItem label="Partner" value={detail.partner} />
-              <DlItem label="City" value={detail.city} />
-              <DlItem label="Facility" value={detail.facility ?? "—"} />
-              <DlItem label="Slot" value={`${detail.date} · ${detail.timeSlot}`} />
-              <DlItem label="Amount" value={formatBookingAmount(detail.amount)} highlight />
-              <DlItem label="Payment" value={`${detail.paymentMethod} · ${detail.paymentStatus}`} />
-            </div>
-          </div>
-        </article>
-      ) : null}
 
       <article className="bg-surface border border-border rounded-lg overflow-hidden">
         <div className="p-gutter-lg border-b border-border space-y-gutter-md">
@@ -405,7 +386,16 @@ export function BookingsManagement() {
           ) : null}
         </div>
 
-        <div className="overflow-x-auto">
+        {loadError ? (
+          <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-danger-accent">
+            {loadError}
+          </p>
+        ) : null}
+
+        <div
+          className={`overflow-x-auto ${loading ? "opacity-60 pointer-events-none" : ""}`}
+          aria-busy={loading}
+        >
           <table className="w-full text-left border-collapse min-w-[1100px]">
             <thead>
               <tr className="border-b border-border bg-surface-subtle">
@@ -442,15 +432,21 @@ export function BookingsManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((booking) => {
-                const isActive = detailId === booking.id;
-                return (
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-muted-text"
+                  >
+                    No bookings match your filters.
+                  </td>
+                </tr>
+              ) : null}
+              {filtered.map((booking) => (
                   <tr
                     key={booking.id}
-                    onClick={() => setDetailId(booking.id)}
-                    className={`transition-colors cursor-pointer ${
-                      isActive ? "bg-primary-tint/50" : "hover:bg-surface-subtle/40"
-                    }`}
+                    onClick={() => router.push(`/bookings/${booking.id}`)}
+                    className="hover:bg-surface-subtle/40 transition-colors cursor-pointer"
                   >
                     <td
                       className="pl-gutter-lg pr-gutter-sm py-gutter-md"
@@ -511,15 +507,15 @@ export function BookingsManagement() {
                       </Link>
                     </td>
                   </tr>
-                );
-              })}
+              ))}
             </tbody>
           </table>
         </div>
 
         <footer className="px-gutter-lg py-gutter-md border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
           <p className="font-body text-body-sm text-muted-text tabular-nums">
-            Showing 1–{Math.min(10, filtered.length)} of {formatTabCount(bookingTabCounts.All)} bookings
+            Showing 1–{filtered.length} of {formatTabCount(total)} bookings
+            {loading ? " (refreshing…)" : ""}
           </p>
           <div className="flex flex-wrap items-center gap-gutter-md">
             <label className="flex items-center gap-gutter-sm font-label text-label-md text-muted-text">
@@ -558,35 +554,6 @@ export function BookingsManagement() {
           </div>
         </footer>
       </article>
-    </div>
-  );
-}
-
-function DlItem({
-  label,
-  value,
-  link,
-  highlight,
-}: {
-  label: string;
-  value: string;
-  link?: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div>
-      <dt className="font-label text-label-md text-muted-text">{label}</dt>
-      <dd
-        className={`font-body text-body-md mt-0.5 ${highlight ? "text-primary font-medium tabular-nums" : "text-on-surface"}`}
-      >
-        {link ? (
-          <Link href={link} className="text-primary hover:underline tabular-nums">
-            {value}
-          </Link>
-        ) : (
-          value
-        )}
-      </dd>
     </div>
   );
 }

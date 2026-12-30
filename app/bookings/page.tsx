@@ -1,7 +1,14 @@
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { BookingsManagement } from "@/components/bookings/bookings-management";
+import { fetchAdminBookingsList } from "@/lib/bookings/admin-bookings";
 
-export default function BookingsPage() {
+export const instant = false;
+
+export default async function BookingsPage() {
+  await connection();
+  const initial = await fetchAdminBookingsList({ tab: "All" });
+
   return (
     <AdminShell
       activeNavId="bookings"
@@ -11,7 +18,7 @@ export default function BookingsPage() {
         searchPlaceholder: "Search booking ID, customer, venue or partner...",
       }}
     >
-      <BookingsManagement />
+      <BookingsManagement initial={initial} />
     </AdminShell>
   );
 }
