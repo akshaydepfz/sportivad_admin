@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
+import { DetailTabBar, type DetailTabItem } from "@/components/admin/detail-tab-bar";
 import type { ListingDetail, ListingDetailTab } from "@/lib/listing-detail-data";
 import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import { displayListingId } from "@/lib/listings/map-from-api";
@@ -10,15 +11,15 @@ import { displayPartnerId } from "@/lib/partners/map-from-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const tabs: { id: ListingDetailTab; label: string }[] = [
+const listingTabs: DetailTabItem<ListingDetailTab>[] = [
   { id: "overview", label: "Overview" },
   { id: "details", label: "Details" },
-  { id: "facilities", label: "Facilities & Courts" },
-  { id: "pricing", label: "Pricing & Add-ons" },
-  { id: "media", label: "Media Gallery" },
+  { id: "facilities", label: "Facilities" },
+  { id: "pricing", label: "Pricing" },
+  { id: "media", label: "Media" },
   { id: "location", label: "Location" },
-  { id: "partner", label: "Partner Information" },
-  { id: "history", label: "Review History" },
+  { id: "partner", label: "Partner" },
+  { id: "history", label: "History" },
 ];
 
 function statusBadge(status: ListingDetail["listing"]["status"]) {
@@ -142,34 +143,16 @@ export function ListingDetailView({
         </div>
 
         <div className="lg:grid lg:grid-cols-3 lg:divide-x divide-border">
-          <div className="lg:col-span-2">
-            <div
-              role="tablist"
-              aria-label="Listing sections"
-              className="px-gutter-xl flex gap-gutter-md overflow-x-auto border-b border-border"
-            >
-              {tabs.map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`pb-gutter-md border-b-2 font-label text-label-md whitespace-nowrap transition-colors ${
-                      active
-                        ? "border-primary text-primary"
-                        : "border-transparent text-muted-text hover:text-on-surface"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="lg:col-span-2 min-w-0">
+            <DetailTabBar
+              tabs={listingTabs}
+              activeTab={activeTab}
+              onChange={setActiveTab}
+              ariaLabel="Listing sections"
+              layout="narrow"
+            />
 
-            <div className="p-gutter-xl">
+            <div className="p-gutter-lg sm:p-gutter-xl">
               {activeTab === "overview" ? <OverviewPanel detail={detail} /> : null}
               {activeTab === "details" ? <DetailsPanel detail={detail} /> : null}
               {activeTab === "facilities" ? <FacilitiesPanel detail={detail} /> : null}

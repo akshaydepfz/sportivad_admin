@@ -12,20 +12,17 @@ import {
   Pencil,
   ShieldBan,
 } from "lucide-react";
+import { DetailTabBar, type DetailTabItem } from "@/components/admin/detail-tab-bar";
 import type { PartnerDetail, PartnerDetailTab } from "@/lib/partner-detail-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const tabs: {
-  id: PartnerDetailTab;
-  label: string;
-  badge?: string;
-}[] = [
+const tabDefs: DetailTabItem<PartnerDetailTab>[] = [
   { id: "overview", label: "Overview" },
   { id: "business", label: "Business Profile" },
-  { id: "kyc", label: "KYC & Documents", badge: "4/4" },
-  { id: "listings", label: "Listings", badge: "8" },
-  { id: "bookings", label: "Bookings", badge: "342" },
+  { id: "kyc", label: "KYC & Documents" },
+  { id: "listings", label: "Listings" },
+  { id: "bookings", label: "Bookings" },
   { id: "payments", label: "Payments & Settlements" },
   { id: "activity", label: "Activity & Notes" },
 ];
@@ -34,11 +31,21 @@ export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
   const [activeTab, setActiveTab] = useState<PartnerDetailTab>("overview");
   const { partner } = detail;
 
-  const tabBadges: Partial<Record<PartnerDetailTab, string>> = {
-    kyc: `${detail.kycVerifiedCount}/${detail.kycTotalCount || 4}`,
-    listings: String(detail.totalListings),
-    bookings: String(detail.totalBookings),
-  };
+  const tabs = tabDefs.map((tab) => {
+    if (tab.id === "kyc") {
+      return {
+        ...tab,
+        badge: `${detail.kycVerifiedCount}/${detail.kycTotalCount || 4}`,
+      };
+    }
+    if (tab.id === "listings") {
+      return { ...tab, badge: String(detail.totalListings) };
+    }
+    if (tab.id === "bookings") {
+      return { ...tab, badge: String(detail.totalBookings) };
+    }
+    return tab;
+  });
 
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl mx-auto space-y-gutter-xl pb-section">
@@ -115,37 +122,12 @@ export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
           />
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Partner sections"
-          className="px-gutter-xl flex gap-gutter-lg overflow-x-auto border-b border-border"
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            const badge = tabBadges[tab.id] ?? tab.badge;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`pb-gutter-md border-b-2 font-label text-label-lg whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${
-                  active
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-text hover:text-on-surface"
-                }`}
-              >
-                {tab.label}
-                {badge ? (
-                  <span className="px-1.5 py-0.5 rounded-xs bg-surface-subtle text-muted-text font-label text-label-sm tabular-nums">
-                    {badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+        <DetailTabBar
+          tabs={tabs}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Partner sections"
+        />
 
         <div className="p-gutter-xl">
           {activeTab === "overview" && <OverviewPanel detail={detail} onTab={setActiveTab} />}
