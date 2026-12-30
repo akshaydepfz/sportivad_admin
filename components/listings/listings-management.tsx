@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -15,15 +14,10 @@ import {
   Star,
   FileEdit,
 } from "lucide-react";
-import {
-  type Listing,
-  type ListingTab,
-  type ListingTypeTab,
-  listingStats,
-  listingTabCounts,
-  listingTypeCounts,
-  listings,
-} from "@/lib/listings-data";
+import type { AdminListingsListResult } from "@/lib/listings/admin-listings";
+import { displayListingId } from "@/lib/listings/map-from-api";
+import { type Listing, type ListingTab, type ListingTypeTab } from "@/lib/listings-data";
+import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -81,32 +75,79 @@ function rowActionLabel(status: Listing["status"]) {
   return status === "Under Review" ? "Review" : "View";
 }
 
-export function ListingsManagement() {
+export function ListingsManagement({ initial }: { initial: AdminListingsListResult }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ListingTab>("All");
   const [typeTab, setTypeTab] = useState<ListingTypeTab>("All");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [city, setCity] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [listState, setListState] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const skipNextFetch = useRef(true);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [search]);
+
+  useEffect(() => {
+    if (
+      skipNextFetch.current &&
+      activeTab === "All" &&
+      typeTab === "All" &&
+      debouncedSearch === ""
+    ) {
+      skipNextFetch.current = false;
+      return;
+    }
+    skipNextFetch.current = false;
+
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const params = new URLSearchParams({ tab: activeTab, type: typeTab });
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        const res = await fetch(`/api/admin/listings?${params.toString()}`);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error ?? "Failed to load listings");
+        }
+        const data = (await res.json()) as AdminListingsListResult;
+        if (!cancelled) {
+          setListState(data);
+          setSelected(new Set());
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Failed to load listings");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, typeTab, debouncedSearch]);
 
   const filtered = useMemo(() => {
-    return listings.filter((listing) => {
-      if (activeTab !== "All" && listing.status !== activeTab) return false;
+    return listState.listings.filter((listing) => {
       if (statusFilter !== "All" && listing.status !== statusFilter) return false;
-      if (typeTab !== "All" && listing.type !== typeTab) return false;
       if (category !== "All" && listing.category !== category) return false;
       if (city !== "All" && listing.city !== city) return false;
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      return (
-        listing.title.toLowerCase().includes(q) ||
-        listing.id.toLowerCase().includes(q) ||
-        listing.partnerName.toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [activeTab, search, category, city, statusFilter, typeTab]);
+  }, [listState.listings, statusFilter, category, city]);
+
+  const { stats, tabCounts, typeCounts, total, source } = listState;
 
   const allSelected = filtered.length > 0 && filtered.every((l) => selected.has(l.id));
 
@@ -143,6 +184,12 @@ export function ListingsManagement() {
           </h1>
           <p className="font-body text-body-md text-muted-text mt-gutter-xs">
             Manage, review, and publish venues, events, and adventures across Sportivad.
+            {source === "mock" ? (
+              <span className="block text-label-sm text-amber-accent mt-gutter-xs">
+                Using mock data — set SPORTIVAD_API_BASE_URL and sign in to load live listings from
+                the API.
+              </span>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-md">
@@ -163,34 +210,34 @@ export function ListingsManagement() {
       >
         <StatCard
           label="Total Listings"
-          value={listingStats.total.value}
-          footnote={listingStats.total.footnote}
+          value={stats.total.value}
+          footnote={stats.total.footnote}
           icon={MapPin}
         />
         <StatCard
           label="Published"
-          value={listingStats.published.value}
-          footnote={listingStats.published.footnote}
+          value={stats.published.value}
+          footnote={stats.published.footnote}
           icon={CheckCircle2}
           iconTint="success"
         />
         <StatCard
           label="Under Review"
-          value={listingStats.underReview.value}
-          footnote={listingStats.underReview.footnote}
+          value={stats.underReview.value}
+          footnote={stats.underReview.footnote}
           icon={Clock}
           variant="amber"
         />
         <StatCard
           label="Draft"
-          value={listingStats.draft.value}
-          footnote={listingStats.draft.footnote}
+          value={stats.draft.value}
+          footnote={stats.draft.footnote}
           icon={FileEdit}
         />
         <StatCard
           label="Rejected"
-          value={listingStats.rejected.value}
-          footnote={listingStats.rejected.footnote}
+          value={stats.rejected.value}
+          footnote={stats.rejected.footnote}
           icon={ShieldAlert}
         />
       </section>
@@ -218,7 +265,7 @@ export function ListingsManagement() {
                 >
                   {tab.label}{" "}
                   <span className={`ml-1 tabular-nums ${active ? "opacity-80" : ""}`}>
-                    ({formatTabCount(listingTypeCounts[tab.id])})
+                    ({formatTabCount(typeCounts[tab.id])})
                   </span>
                 </button>
               );
@@ -263,7 +310,7 @@ export function ListingsManagement() {
                           : "bg-surface-subtle text-muted-text"
                     }`}
                   >
-                    {formatTabCount(listingTabCounts[tab.id])}
+                    {formatTabCount(tabCounts[tab.id])}
                   </span>
                 </button>
               );
@@ -370,7 +417,16 @@ export function ListingsManagement() {
             ) : null}
           </div>
 
-          <div className="overflow-x-auto">
+          {loadError ? (
+            <p className="px-gutter-lg py-gutter-md font-body text-body-sm text-danger-accent">
+              {loadError}
+            </p>
+          ) : null}
+
+          <div
+            className={`overflow-x-auto ${loading ? "opacity-60 pointer-events-none" : ""}`}
+            aria-busy={loading}
+          >
             <table className="w-full text-left border-collapse min-w-[1100px]">
               <thead>
                 <tr className="border-b border-border bg-surface-subtle">
@@ -406,6 +462,16 @@ export function ListingsManagement() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-muted-text"
+                    >
+                      No listings match your filters.
+                    </td>
+                  </tr>
+                ) : null}
                 {filtered.map((listing) => (
                   <tr
                     key={listing.id}
@@ -426,13 +492,7 @@ export function ListingsManagement() {
                     </td>
                     <td className="px-gutter-sm py-gutter-md min-w-[220px]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Image
-                          src={listing.thumbnail}
-                          alt=""
-                          width={40}
-                          height={32}
-                          className="w-10 h-8 rounded-sm object-cover border border-border shrink-0"
-                        />
+                        <ListingCoverImage src={listing.thumbnail} alt="" />
                         <div className="min-w-0">
                           <p className="font-label text-label-lg text-on-surface font-medium truncate flex items-center gap-1">
                             {listing.title}
@@ -443,7 +503,9 @@ export function ListingsManagement() {
                               />
                             ) : null}
                           </p>
-                          <p className="font-body text-body-sm text-primary tabular-nums">{listing.id}</p>
+                          <p className="font-body text-body-sm text-primary tabular-nums" title={listing.id}>
+                            {displayListingId(listing.id)}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -501,8 +563,8 @@ export function ListingsManagement() {
 
           <footer className="px-gutter-lg py-gutter-md border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
             <p className="font-body text-body-sm text-muted-text tabular-nums">
-              Showing 1–{Math.min(10, filtered.length)} of {formatTabCount(listingTabCounts.All)}{" "}
-              listings
+              Showing 1–{filtered.length} of {formatTabCount(total)} listings
+              {loading ? " (refreshing…)" : ""}
             </p>
             <div className="flex flex-wrap items-center gap-gutter-md">
               <label className="flex items-center gap-gutter-sm font-label text-label-md text-muted-text">

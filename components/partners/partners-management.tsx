@@ -6,8 +6,12 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  ChevronRight,
   Download,
+  Mail,
+  MapPin,
   MoreHorizontal,
+  Phone,
   Plus,
   Search,
   ShieldAlert,
@@ -323,126 +327,127 @@ export function PartnersManagement({ initial }: { initial: AdminPartnersListResu
           ) : null}
 
           <div
-            className={`overflow-x-auto ${loading ? "opacity-60 pointer-events-none" : ""}`}
+            className={`${loading ? "opacity-60 pointer-events-none" : ""}`}
             aria-busy={loading}
           >
-            <table className="w-full text-left border-collapse min-w-[1100px]">
-              <thead>
-                <tr className="border-b border-border bg-surface-subtle">
-                  <th scope="col" className="pl-gutter-xl pr-gutter-sm py-gutter-md w-10">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all partners"
-                      checked={allSelected}
-                      onChange={toggleAll}
-                      className="w-4 h-4 rounded-xs border-border-strong text-primary focus:ring-primary"
+            {filtered.length === 0 ? (
+              <p className="px-gutter-lg lg:px-gutter-xl py-gutter-xl text-center font-body text-body-md text-muted-text">
+                No partners match your filters.
+              </p>
+            ) : (
+              <>
+                <ul className="divide-y divide-border lg:hidden">
+                  {filtered.map((partner) => (
+                    <PartnerListCard
+                      key={partner.id}
+                      partner={partner}
+                      selected={selected.has(partner.id)}
+                      onToggleSelect={() => toggleOne(partner.id)}
+                      onOpen={() => router.push(`/partners/${partner.id}`)}
                     />
-                  </th>
-                  {[
-                    "Partner / Business",
-                    "Partner ID",
-                    "Category",
-                    "Location",
-                    "Contact",
-                    "Applied Date",
-                    "Verification Status",
-                    "Actions",
-                  ].map((col) => (
-                    <th
-                      key={col}
-                      scope="col"
-                      className={`px-gutter-sm py-gutter-md font-label text-label-md text-muted-text whitespace-nowrap ${
-                        col === "Actions" ? "pr-gutter-xl text-right" : ""
-                      }`}
-                    >
-                      {col}
-                    </th>
                   ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-gutter-xl py-gutter-xl text-center font-body text-body-md text-muted-text"
-                    >
-                      No partners match your filters.
-                    </td>
-                  </tr>
-                ) : null}
-                {filtered.map((partner) => (
-                  <tr
-                    key={partner.id}
-                    onClick={() => router.push(`/partners/${partner.id}`)}
-                    className="hover:bg-background transition-colors duration-(--duration-state-change) cursor-pointer"
-                  >
-                    <td
-                      className="pl-gutter-xl pr-gutter-sm py-gutter-md"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${partner.name}`}
-                        checked={selected.has(partner.id)}
-                        onChange={() => toggleOne(partner.id)}
-                        className="w-4 h-4 rounded-xs border-border-strong text-primary focus:ring-primary"
-                      />
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md">
-                      <div className="flex items-center gap-gutter-md min-w-[200px]">
-                        <span className="w-9 h-9 rounded-sm bg-primary-tint text-primary font-label text-label-lg flex items-center justify-center shrink-0">
-                          {partner.initials}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-label text-label-lg text-on-surface truncate">
-                            {partner.name}
-                          </p>
-                          <p className="font-body text-body-sm text-muted-text truncate">
-                            {partner.legalName}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td
-                      className="px-gutter-sm py-gutter-md font-label text-label-md text-primary tabular-nums"
-                      title={partner.id}
-                    >
-                      {displayPartnerId(partner.id)}
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md font-body text-body-sm text-muted-text whitespace-nowrap">
-                      {partner.category}
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md font-body text-body-sm text-on-surface whitespace-nowrap">
-                      {partner.city}, {partner.state}
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md min-w-[180px]">
-                      <p className="font-body text-body-md text-on-surface">{partner.contactName}</p>
-                      <p className="font-body text-body-sm text-muted-text">
-                        {partner.email} · {partner.phone}
-                      </p>
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md font-body text-body-sm text-muted-text tabular-nums whitespace-nowrap">
-                      {partner.appliedDate}
-                    </td>
-                    <td className="px-gutter-sm py-gutter-md">{verificationBadge(partner.status)}</td>
-                    <td
-                      className="px-gutter-xl py-gutter-md text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Actions for ${partner.name}`}
-                        onClick={() => router.push(`/partners/${partner.id}`)}
-                        className="p-1.5 rounded-sm text-muted-text hover:text-on-surface hover:bg-surface-subtle"
-                      >
-                        <MoreHorizontal className="w-4 h-4" aria-hidden />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </ul>
+
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-border bg-surface-subtle">
+                        <th scope="col" className="pl-gutter-xl pr-gutter-sm py-gutter-md">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all partners"
+                            checked={allSelected}
+                            onChange={toggleAll}
+                            className="w-4 h-4 rounded-xs border-border-strong text-primary focus:ring-primary"
+                          />
+                        </th>
+                        {[
+                          { label: "Partner / Business", className: "" },
+                          { label: "Partner ID", className: "hidden xl:table-cell" },
+                          { label: "Category", className: "" },
+                          { label: "Location", className: "" },
+                          { label: "Contact", className: "" },
+                          { label: "Applied", className: "" },
+                          { label: "Status", className: "" },
+                          { label: "Actions", className: "pr-gutter-xl text-right" },
+                        ].map((col) => (
+                          <th
+                            key={col.label}
+                            scope="col"
+                            className={`px-gutter-sm py-gutter-md font-label text-label-md text-muted-text ${col.className}`}
+                          >
+                            {col.label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {filtered.map((partner) => (
+                        <tr
+                          key={partner.id}
+                          onClick={() => router.push(`/partners/${partner.id}`)}
+                          className="hover:bg-background transition-colors duration-(--duration-state-change) cursor-pointer"
+                        >
+                          <td
+                            className="pl-gutter-xl pr-gutter-sm py-gutter-md align-top"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${partner.name}`}
+                              checked={selected.has(partner.id)}
+                              onChange={() => toggleOne(partner.id)}
+                              className="w-4 h-4 rounded-xs border-border-strong text-primary focus:ring-primary"
+                            />
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top">
+                            <PartnerIdentity
+                              partner={partner}
+                              showIdOnCompact
+                              compactIdClassName="xl:hidden"
+                            />
+                          </td>
+                          <td
+                            className="px-gutter-sm py-gutter-md align-top font-label text-label-md text-primary tabular-nums hidden xl:table-cell"
+                            title={partner.id}
+                          >
+                            {displayPartnerId(partner.id)}
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top font-body text-body-sm text-muted-text break-words">
+                            {partner.category}
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top font-body text-body-sm text-on-surface break-words">
+                            {partner.city}, {partner.state}
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top min-w-0">
+                            <PartnerContactLines partner={partner} />
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top font-body text-body-sm text-muted-text tabular-nums whitespace-nowrap">
+                            {partner.appliedDate}
+                          </td>
+                          <td className="px-gutter-sm py-gutter-md align-top">
+                            {verificationBadge(partner.status)}
+                          </td>
+                          <td
+                            className="px-gutter-xl py-gutter-md text-right align-top"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Actions for ${partner.name}`}
+                              onClick={() => router.push(`/partners/${partner.id}`)}
+                              className="p-1.5 rounded-sm text-muted-text hover:text-on-surface hover:bg-surface-subtle"
+                            >
+                              <MoreHorizontal className="w-4 h-4" aria-hidden />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
 
           <footer className="px-gutter-xl py-gutter-md border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
@@ -538,6 +543,133 @@ function StatCard({
         </p>
       </div>
     </article>
+  );
+}
+
+function PartnerIdentity({
+  partner,
+  showIdOnCompact,
+  compactIdClassName = "",
+}: {
+  partner: Partner;
+  showIdOnCompact?: boolean;
+  compactIdClassName?: string;
+}) {
+  return (
+    <div className="flex items-start gap-gutter-md min-w-0">
+      <span className="w-9 h-9 rounded-sm bg-primary-tint text-primary font-label text-label-lg flex items-center justify-center shrink-0">
+        {partner.initials}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-label text-label-lg text-on-surface truncate">{partner.name}</p>
+        <p className="font-body text-body-sm text-muted-text line-clamp-2">{partner.legalName}</p>
+        {showIdOnCompact ? (
+          <p
+            className={`font-label text-label-sm text-primary mt-0.5 tabular-nums truncate ${compactIdClassName}`}
+            title={partner.id}
+          >
+            {displayPartnerId(partner.id)}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function PartnerContactLines({ partner }: { partner: Partner }) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <p className="font-body text-body-sm text-on-surface truncate">{partner.contactName}</p>
+      <p className="font-body text-body-sm text-muted-text truncate" title={partner.email}>
+        {partner.email}
+      </p>
+      <p className="font-body text-body-sm text-muted-text truncate">{partner.phone}</p>
+    </div>
+  );
+}
+
+function PartnerListCard({
+  partner,
+  selected,
+  onToggleSelect,
+  onOpen,
+}: {
+  partner: Partner;
+  selected: boolean;
+  onToggleSelect: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <li>
+      <article className="px-gutter-lg py-gutter-lg hover:bg-background transition-colors duration-(--duration-state-change)">
+        <div className="flex gap-gutter-md">
+          <input
+            type="checkbox"
+            aria-label={`Select ${partner.name}`}
+            checked={selected}
+            onChange={onToggleSelect}
+            onClick={(e) => e.stopPropagation()}
+            className="mt-1 w-4 h-4 shrink-0 rounded-xs border-border-strong text-primary focus:ring-primary"
+          />
+          <button
+            type="button"
+            onClick={onOpen}
+            className="min-w-0 flex-1 text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <div className="flex items-start justify-between gap-gutter-md">
+              <div className="flex items-start gap-gutter-md min-w-0 flex-1">
+                <span className="w-10 h-10 rounded-sm bg-primary-tint text-primary font-label text-label-lg flex items-center justify-center shrink-0">
+                  {partner.initials}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-label text-label-lg text-on-surface break-words">{partner.name}</p>
+                  <p className="font-body text-body-sm text-muted-text line-clamp-2">{partner.legalName}</p>
+                  <p className="font-label text-label-sm text-primary mt-gutter-xs tabular-nums">
+                    {displayPartnerId(partner.id)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col items-end gap-gutter-sm shrink-0">
+                {verificationBadge(partner.status)}
+                <ChevronRight className="w-4 h-4 text-muted-text shrink-0" aria-hidden />
+              </div>
+            </div>
+
+            <dl className="mt-gutter-md grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-gutter-sm pl-[52px] sm:pl-14">
+              <div className="min-w-0">
+                <dt className="font-label text-label-sm text-muted-text">Category</dt>
+                <dd className="font-body text-body-sm text-on-surface break-words">{partner.category}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-label text-label-sm text-muted-text flex items-center gap-1">
+                  <MapPin className="w-3 h-3 shrink-0" aria-hidden />
+                  Location
+                </dt>
+                <dd className="font-body text-body-sm text-on-surface break-words">
+                  {partner.city}, {partner.state}
+                </dd>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <dt className="font-label text-label-sm text-muted-text">Contact</dt>
+                <dd className="font-body text-body-sm text-on-surface">{partner.contactName}</dd>
+                <dd className="font-body text-body-sm text-muted-text flex items-center gap-1.5 min-w-0 mt-0.5">
+                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{partner.email}</span>
+                </dd>
+                <dd className="font-body text-body-sm text-muted-text flex items-center gap-1.5 min-w-0 mt-0.5">
+                  <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{partner.phone}</span>
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-label text-label-sm text-muted-text">Applied</dt>
+                <dd className="font-body text-body-sm text-muted-text tabular-nums">{partner.appliedDate}</dd>
+              </div>
+            </dl>
+          </button>
+        </div>
+      </article>
+    </li>
   );
 }
 

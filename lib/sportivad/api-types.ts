@@ -75,3 +75,59 @@ export type BackendAdminLoginPayload = {
   token: string;
   admin: BackendSuperAdmin;
 };
+
+export type BackendListingKind = "venue" | "event" | "adventure";
+
+export type BackendListingStatus =
+  | "draft"
+  | "under_review"
+  | "published"
+  | "hidden"
+  | "rejected"
+  | "archived";
+
+export type BackendListingSummary = {
+  id: string;
+  kind: BackendListingKind;
+  status: BackendListingStatus;
+  title: string;
+  locationLabel: string;
+  city?: string | null;
+  shortDetail?: string | null;
+  sports: string[];
+  coverImageUrl?: string | null;
+  priceLabel?: string | null;
+  priceFrom?: number | null;
+  priceUnit?: string | null;
+  priceDisplay?: string | null;
+  currency: string;
+  ratingAvg?: number | null;
+  ratingCount: number;
+  kycRequired: boolean;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string | null;
+};
+
+export type BackendAdminListingItem = BackendListingSummary & {
+  partnerId: string;
+  partnerBrandName?: string | null;
+  partnerLegalName?: string | null;
+};
+
+export type BackendListingListCounts = {
+  all: number;
+  underReview: number;
+  published: number;
+  drafts: number;
+  rejected: number;
+  hidden: number;
+  archived: number;
+  byKind: Record<string, number>;
+};
+
+export type BackendListingListPayload = {
+  listings: BackendAdminListingItem[];
+  total: number;
+  counts: BackendListingListCounts;
+};

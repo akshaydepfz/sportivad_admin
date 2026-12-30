@@ -1,7 +1,14 @@
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { ListingsManagement } from "@/components/listings/listings-management";
+import { fetchAdminListingsList } from "@/lib/listings/admin-listings";
 
-export default function ListingsPage() {
+export const instant = false;
+
+export default async function ListingsPage() {
+  await connection();
+  const initial = await fetchAdminListingsList({ tab: "All", type: "All" });
+
   return (
     <AdminShell
       activeNavId="listings"
@@ -11,7 +18,7 @@ export default function ListingsPage() {
         searchPlaceholder: "Search listing, partner, or ID...",
       }}
     >
-      <ListingsManagement />
+      <ListingsManagement initial={initial} />
     </AdminShell>
   );
 }
