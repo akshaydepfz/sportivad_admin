@@ -3,7 +3,6 @@ import {
   type CoPlayerMatch,
   type MatchStatus,
 } from "@/lib/co-players-data";
-import { THUMB_TREK } from "@/lib/listings-data";
 
 export type MatchParticipant = {
   initials: string;
@@ -47,8 +46,8 @@ export type CoPlayerMatchDetail = {
   timeZone: string;
   address: string;
   state: string;
-  coverImage: string;
-  venueImage: string;
+  coverImage: string | null;
+  venueImage: string | null;
   creator: {
     name: string;
     customerId: string;
@@ -97,8 +96,8 @@ const weekendFootballDetail: CoPlayerMatchDetail = {
   timeZone: "IST (UTC+05:30)",
   address: "Mavoor Road, Near Kozhikode Medical College Junction, 673008",
   state: "Kerala",
-  coverImage: THUMB_TREK,
-  venueImage: THUMB_TREK,
+  coverImage: null,
+  venueImage: null,
   creator: {
     name: "Rahul Menon",
     customerId: "CUS-10284",
@@ -271,8 +270,8 @@ function buildDetailFromMatch(match: CoPlayerMatch): CoPlayerMatchDetail {
     timeZone: "IST (UTC+05:30)",
     address: `${match.venue}, ${match.city}`,
     state: "Kerala",
-    coverImage: THUMB_TREK,
-    venueImage: THUMB_TREK,
+    coverImage: null,
+    venueImage: null,
     creator: {
       name: match.creator,
       customerId: participant.customerId,

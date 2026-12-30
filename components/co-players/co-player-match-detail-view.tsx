@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -16,8 +15,23 @@ import {
   Users,
 } from "lucide-react";
 import type { CoPlayerMatchDetail, MatchParticipant } from "@/lib/co-player-match-detail-data";
+import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+function MatchCoverImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string | null;
+  alt: string;
+  className: string;
+}) {
+  const url = src?.trim();
+  if (!url) return null;
+  return <ListingCoverImage src={url} alt={alt} className={className} />;
+}
 
 const hideReasons = [
   "Inappropriate content",
@@ -139,12 +153,10 @@ export function CoPlayerMatchDetailView({
         <div className="p-gutter-xl border-b border-border space-y-gutter-lg">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-gutter-lg">
             <div className="min-w-0 flex gap-gutter-lg">
-              <Image
+              <MatchCoverImage
                 src={detail.coverImage}
-                alt=""
-                width={96}
-                height={96}
-                className="w-20 h-20 rounded-md object-cover border border-border shrink-0 hidden sm:block"
+                alt={`${detail.displayTitle} cover`}
+                className="w-20 h-20 rounded-md hidden sm:block"
               />
               <div className="min-w-0">
                 <h1 className="font-display text-display-md-mobile lg:text-display-md text-on-surface">
@@ -275,32 +287,34 @@ export function CoPlayerMatchDetailView({
                   Get Directions
                 </Button>
               </div>
-              <div className="grid sm:grid-cols-2 gap-gutter-md">
-                <figure>
-                  <figcaption className="font-label text-label-sm text-muted-text mb-1">
-                    Match Cover Image
-                  </figcaption>
-                  <Image
-                    src={detail.coverImage}
-                    alt=""
-                    width={400}
-                    height={240}
-                    className="w-full h-36 rounded-md object-cover border border-border"
-                  />
-                </figure>
-                <figure>
-                  <figcaption className="font-label text-label-sm text-muted-text mb-1">
-                    Venue Preview
-                  </figcaption>
-                  <Image
-                    src={detail.venueImage}
-                    alt=""
-                    width={400}
-                    height={240}
-                    className="w-full h-36 rounded-md object-cover border border-border"
-                  />
-                </figure>
-              </div>
+              {detail.coverImage?.trim() || detail.venueImage?.trim() ? (
+                <div className="grid sm:grid-cols-2 gap-gutter-md">
+                  {detail.coverImage?.trim() ? (
+                    <figure>
+                      <figcaption className="font-label text-label-sm text-muted-text mb-1">
+                        Match Cover Image
+                      </figcaption>
+                      <MatchCoverImage
+                        src={detail.coverImage}
+                        alt={`${detail.displayTitle} cover`}
+                        className="w-full h-36 rounded-md"
+                      />
+                    </figure>
+                  ) : null}
+                  {detail.venueImage?.trim() ? (
+                    <figure>
+                      <figcaption className="font-label text-label-sm text-muted-text mb-1">
+                        Venue Preview
+                      </figcaption>
+                      <MatchCoverImage
+                        src={detail.venueImage}
+                        alt={`${match.venue} preview`}
+                        className="w-full h-36 rounded-md"
+                      />
+                    </figure>
+                  ) : null}
+                </div>
+              ) : null}
             </DetailSection>
 
             <DetailSection

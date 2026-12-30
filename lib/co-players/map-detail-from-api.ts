@@ -1,6 +1,5 @@
 import type { BackendCoplayerMatchDetail } from "@/lib/sportivad/api-types";
 import type { CoPlayerMatchDetail, MatchParticipant } from "@/lib/co-player-match-detail-data";
-import { THUMB_TREK } from "@/lib/listings-data";
 import { displayCustomerId } from "@/lib/customers/map-from-api";
 import {
   displayMatchId,
@@ -121,7 +120,7 @@ export function mapBackendCoplayerMatchDetail(row: BackendCoplayerMatchDetail): 
     row.about?.trim() ||
     `${row.sport} co-player match at ${row.venueName}.`;
 
-  const cover = row.coverImageUrl?.trim() || THUMB_TREK;
+  const coverUrl = row.coverImageUrl?.trim() || null;
   const hostParticipant = participants.find((p) => p.role === "Creator");
 
   return {
@@ -143,8 +142,8 @@ export function mapBackendCoplayerMatchDetail(row: BackendCoplayerMatchDetail): 
     timeZone: "IST (UTC+05:30)",
     address: row.venueAddress?.trim() || `${row.venueName}, ${match.city}`,
     state: "—",
-    coverImage: cover,
-    venueImage: cover,
+    coverImage: coverUrl,
+    venueImage: coverUrl,
     creator: {
       name: row.host.fullName?.trim() || hostJoin?.fullName || "Host",
       customerId: hostUserId ? displayCustomerId(hostUserId) : "—",
