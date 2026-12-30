@@ -1,12 +1,13 @@
 import "server-only";
 
-import { fetchAdminSession, loginAdminWithDevPassword, mapAuthError } from "@/lib/auth/admin-api";
-import { signInWithFirebasePassword } from "@/lib/auth/firebase-sign-in";
+import { fetchAdminSession, loginAdminWithPassword, mapAuthError } from "@/lib/auth/admin-api";
 import type { BackendSuperAdmin } from "@/lib/sportivad/api-types";
 
 export type LoginResult =
   | { ok: true; admin: BackendSuperAdmin; accessToken: string; expiresIn: number }
   | { ok: false; message: string };
+
+const JWT_TTL_SECONDS = 60 * 60 * 24;
 
 export async function authenticateAdmin(
   email: string,
@@ -19,26 +20,25 @@ export async function authenticateAdmin(
   }
 
   try {
-    if (process.env.FIREBASE_WEB_API_KEY?.trim()) {
-      const firebase = await signInWithFirebasePassword(trimmedEmail, trimmedPassword);
-      const admin = await fetchAdminSession(firebase.idToken);
-      const expiresIn = Number(firebase.expiresIn);
-      return {
-        ok: true,
-        admin,
-        accessToken: firebase.idToken,
-        expiresIn: Number.isFinite(expiresIn) ? expiresIn : 3600,
-      };
-    }
-
-    const payload = await loginAdminWithDevPassword(trimmedEmail, trimmedPassword);
+    const payload = await loginAdminWithPassword(trimmedEmail, trimmedPassword);
     return {
       ok: true,
       admin: payload.admin,
-      accessToken: payload.accessToken,
-      expiresIn: payload.expiresIn,
+      accessToken: payload.token,
+      expiresIn: JWT_TTL_SECONDS,
     };
   } catch (error) {
     return { ok: false, message: mapAuthError(error) };
+  }
+}
+
+/** Optional server-side session refresh (validates JWT with the API). */
+export async function resolveAdminFromToken(
+  accessToken: string
+): Promise<BackendSuperAdmin | null> {
+  try {
+    return await fetchAdminSession(accessToken);
+  } catch {
+    return null;
   }
 }

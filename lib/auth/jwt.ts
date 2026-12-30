@@ -14,9 +14,6 @@ export function getJwtExpiryUnix(token: string): number | null {
 }
 
 export function isAccessTokenExpired(token: string, skewSeconds = 30): boolean {
-  if (token.startsWith("dev:")) {
-    return false;
-  }
   const exp = getJwtExpiryUnix(token);
   if (exp === null) {
     return true;

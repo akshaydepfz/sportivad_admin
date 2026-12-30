@@ -11,10 +11,11 @@ import type {
   BackendPartner,
   BackendPartnerListPayload,
 } from "@/lib/sportivad/api-types";
+import { getAccessTokenFromCookies } from "@/lib/auth/session.server";
 import {
   isSportivadApiConfigured,
   SportivadApiErrorResponse,
-  sportivadAdminFetch,
+  sportivadBearerFetch,
 } from "@/lib/sportivad/server-client";
 import { partnerStats, partnerTabCounts, partners } from "@/lib/partners-data";
 
@@ -26,13 +27,21 @@ export type AdminPartnersListResult = {
   source: "api" | "mock";
 };
 
+async function adminAccessToken(): Promise<string | null> {
+  if (!isSportivadApiConfigured()) {
+    return null;
+  }
+  return getAccessTokenFromCookies();
+}
+
 export async function fetchAdminPartnersList(options: {
   tab?: PartnerTab;
   q?: string;
   limit?: number;
   offset?: number;
 }): Promise<AdminPartnersListResult> {
-  if (!isSportivadApiConfigured()) {
+  const token = await adminAccessToken();
+  if (!token) {
     return {
       partners,
       total: partners.length,
@@ -42,7 +51,7 @@ export async function fetchAdminPartnersList(options: {
     };
   }
 
-  const data = await sportivadAdminFetch<BackendPartnerListPayload>("/admin/partners", {
+  const data = await sportivadBearerFetch<BackendPartnerListPayload>("/admin/partners", token, {
     searchParams: {
       status: partnerTabToApiStatus(options.tab ?? "All"),
       q: options.q,
@@ -68,15 +77,17 @@ export type AdminPartnerDetailResult = {
 export async function fetchAdminPartnerDetail(
   partnerId: string
 ): Promise<AdminPartnerDetailResult | null> {
-  if (!isSportivadApiConfigured()) {
+  const token = await adminAccessToken();
+  if (!token) {
     const { getPartnerDetail } = await import("@/lib/partner-detail-data");
     const detail = getPartnerDetail(partnerId);
     return detail ? { detail, source: "mock" } : null;
   }
 
   try {
-    const row = await sportivadAdminFetch<BackendPartner>(
-      `/admin/partners/${encodeURIComponent(partnerId)}`
+    const row = await sportivadBearerFetch<BackendPartner>(
+      `/admin/partners/${encodeURIComponent(partnerId)}`,
+      token
     );
     return { detail: mapPartnerDetail(row), source: "api" };
   } catch (e) {

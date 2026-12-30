@@ -1,24 +1,23 @@
 import "server-only";
 
-import type { BackendSuperAdmin, BackendAdminLoginPayload } from "@/lib/sportivad/api-types";
+import type { BackendAdminLoginPayload, BackendSuperAdmin } from "@/lib/sportivad/api-types";
 import {
   SportivadApiErrorResponse,
-  sportivadAdminFetch,
   sportivadBearerFetch,
+  sportivadPublicFetch,
 } from "@/lib/sportivad/server-client";
 
 export async function fetchAdminSession(accessToken: string): Promise<BackendSuperAdmin> {
   return sportivadBearerFetch<BackendSuperAdmin>("/admin/auth/session", accessToken);
 }
 
-export async function loginAdminWithDevPassword(
+export async function loginAdminWithPassword(
   email: string,
   password: string
 ): Promise<BackendAdminLoginPayload> {
-  return sportivadAdminFetch<BackendAdminLoginPayload>("/admin/auth/login", {
+  return sportivadPublicFetch<BackendAdminLoginPayload>("/admin/auth/login", {
     method: "POST",
     body: { email, password },
-    skipAdminKey: true,
   });
 }
 

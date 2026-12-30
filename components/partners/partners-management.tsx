@@ -153,7 +153,7 @@ export function PartnersManagement({ initial }: { initial: AdminPartnersListResu
               Manage partner applications, business verification, and approved platform partners.
               {source === "mock" ? (
                 <span className="block text-label-sm text-amber-accent mt-gutter-xs">
-                  Using mock data — set SPORTIVAD_API_BASE_URL and SPORTIVAD_ADMIN_API_KEY to connect
+                  Using mock data — set SPORTIVAD_API_BASE_URL and sign in to load live partners
                   the API.
                 </span>
               ) : null}

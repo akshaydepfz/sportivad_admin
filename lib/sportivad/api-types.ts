@@ -63,17 +63,15 @@ export type SportivadDataEnvelope<T> = {
 
 export type BackendSuperAdmin = {
   id: string;
-  firebaseUid: string;
   email: string;
   fullName: string;
   status: string;
+  loginTime?: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
 export type BackendAdminLoginPayload = {
-  accessToken: string;
-  tokenType: string;
-  expiresIn: number;
+  token: string;
   admin: BackendSuperAdmin;
 };

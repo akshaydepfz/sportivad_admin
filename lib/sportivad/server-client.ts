@@ -14,38 +14,32 @@ export class SportivadApiErrorResponse extends Error {
   }
 }
 
-function getSportivadConfig() {
-  const baseUrl = process.env.SPORTIVAD_API_BASE_URL?.replace(/\/$/, "") ?? "";
-  const adminKey = process.env.SPORTIVAD_ADMIN_API_KEY ?? "";
-  return { baseUrl, adminKey };
+function getBaseUrl(): string {
+  return process.env.SPORTIVAD_API_BASE_URL?.replace(/\/$/, "") ?? "";
 }
 
 export function isSportivadApiConfigured(): boolean {
-  const { baseUrl, adminKey } = getSportivadConfig();
-  return Boolean(baseUrl && adminKey);
+  return Boolean(getBaseUrl());
 }
 
 type FetchOptions = {
   method?: string;
   searchParams?: Record<string, string | number | undefined>;
   body?: unknown;
-  /** Omit X-Admin-Key (public admin routes such as dev login). */
-  skipAdminKey?: boolean;
 };
 
 export function getSportivadApiBaseUrl(): string {
-  return process.env.SPORTIVAD_API_BASE_URL?.replace(/\/$/, "") ?? "";
+  return getBaseUrl();
 }
 
-async function sportivadFetch<T>(path: string, options: FetchOptions, bearerToken?: string): Promise<T> {
-  const { baseUrl, adminKey } = getSportivadConfig();
+async function sportivadFetch<T>(
+  path: string,
+  options: FetchOptions,
+  bearerToken?: string
+): Promise<T> {
+  const baseUrl = getBaseUrl();
   if (!baseUrl) {
     throw new Error("Sportivad API is not configured. Set SPORTIVAD_API_BASE_URL.");
-  }
-  if (!options.skipAdminKey && !adminKey) {
-    throw new Error(
-      "Sportivad API is not configured. Set SPORTIVAD_API_BASE_URL and SPORTIVAD_ADMIN_API_KEY."
-    );
   }
 
   const url = new URL(path.startsWith("/") ? path : `/${path}`, baseUrl);
@@ -62,9 +56,6 @@ async function sportivadFetch<T>(path: string, options: FetchOptions, bearerToke
   };
   if (bearerToken) {
     headers.Authorization = `Bearer ${bearerToken}`;
-  }
-  if (!options.skipAdminKey && adminKey) {
-    headers["X-Admin-Key"] = adminKey;
   }
 
   const res = await fetch(url, {
@@ -97,13 +88,19 @@ async function sportivadFetch<T>(path: string, options: FetchOptions, bearerToke
   return parsed as T;
 }
 
-export async function sportivadAdminFetch<T>(
+/** Unauthenticated routes (admin login). */
+export async function sportivadPublicFetch<T>(
   path: string,
   options: FetchOptions = {}
 ): Promise<T> {
   return sportivadFetch<T>(path, options);
 }
 
-export async function sportivadBearerFetch<T>(path: string, accessToken: string): Promise<T> {
-  return sportivadFetch<T>(path, { skipAdminKey: true }, accessToken);
+/** Routes that require a super-admin JWT from POST /admin/auth/login. */
+export async function sportivadBearerFetch<T>(
+  path: string,
+  accessToken: string,
+  options: FetchOptions = {}
+): Promise<T> {
+  return sportivadFetch<T>(path, options, accessToken);
 }
