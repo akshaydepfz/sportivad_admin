@@ -1,20 +1,11 @@
-import { AdminShell } from "@/components/admin/admin-shell";
-import { PartnersManagement } from "@/components/partners/partners-management";
-import { fetchAdminPartnersList } from "@/lib/partners/admin-partners";
+import { Suspense } from "react";
+import { PartnersPageContent } from "@/components/partners/partners-page-content";
+import { PartnersListSkeleton } from "@/components/partners/partners-list-skeleton";
 
-export default async function PartnersPage() {
-  const initial = await fetchAdminPartnersList({ tab: "All" });
-
+export default function PartnersPage() {
   return (
-    <AdminShell
-      activeNavId="partners"
-      showNotificationStrip={false}
-      header={{
-        breadcrumb: { parent: "Management", current: "Partners" },
-        searchPlaceholder: "Search partners...",
-      }}
-    >
-      <PartnersManagement initial={initial} />
-    </AdminShell>
+    <Suspense fallback={<PartnersListSkeleton />}>
+      <PartnersPageContent />
+    </Suspense>
   );
 }
