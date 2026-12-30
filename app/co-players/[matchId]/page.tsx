@@ -1,21 +1,18 @@
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CoPlayerMatchDetailView } from "@/components/co-players/co-player-match-detail-view";
-import {
-  getAllCoPlayerMatchIds,
-  getCoPlayerMatchDetail,
-} from "@/lib/co-player-match-detail-data";
+import { fetchAdminCoplayerDetail } from "@/lib/co-players/admin-co-players";
 
-export function generateStaticParams() {
-  return getAllCoPlayerMatchIds().map((matchId) => ({ matchId }));
-}
+export const instant = false;
 
 export default async function CoPlayerMatchDetailPage({
   params,
 }: PageProps<"/co-players/[matchId]">) {
+  await connection();
   const { matchId } = await params;
-  const detail = getCoPlayerMatchDetail(matchId);
-  if (!detail) notFound();
+  const result = await fetchAdminCoplayerDetail(matchId);
+  if (!result) notFound();
 
   return (
     <AdminShell
@@ -27,7 +24,7 @@ export default async function CoPlayerMatchDetailPage({
         searchPlaceholder: "Search match ID, title, or creator...",
       }}
     >
-      <CoPlayerMatchDetailView detail={detail} />
+      <CoPlayerMatchDetailView detail={result.detail} source={result.source} />
     </AdminShell>
   );
 }

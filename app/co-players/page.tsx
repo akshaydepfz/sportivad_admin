@@ -1,7 +1,14 @@
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { CoPlayersManagement } from "@/components/co-players/co-players-management";
+import { fetchAdminCoplayersList } from "@/lib/co-players/admin-co-players";
 
-export default function CoPlayersPage() {
+export const instant = false;
+
+export default async function CoPlayersPage() {
+  await connection();
+  const initial = await fetchAdminCoplayersList({ tab: "all" });
+
   return (
     <AdminShell
       activeNavId="co-players"
@@ -11,7 +18,7 @@ export default function CoPlayersPage() {
         searchPlaceholder: "Search match ID, title, or creator...",
       }}
     >
-      <CoPlayersManagement />
+      <CoPlayersManagement initial={initial} />
     </AdminShell>
   );
 }

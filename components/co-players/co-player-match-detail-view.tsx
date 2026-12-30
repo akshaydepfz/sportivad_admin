@@ -83,7 +83,13 @@ function accountBadge(status: MatchParticipant["accountStatus"]) {
   }
 }
 
-export function CoPlayerMatchDetailView({ detail }: { detail: CoPlayerMatchDetail }) {
+export function CoPlayerMatchDetailView({
+  detail,
+  source = "mock",
+}: {
+  detail: CoPlayerMatchDetail;
+  source?: "api" | "mock";
+}) {
   const { match } = detail;
   const [moreOpen, setMoreOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
@@ -122,6 +128,12 @@ export function CoPlayerMatchDetailView({ detail }: { detail: CoPlayerMatchDetai
         <ArrowLeft className="w-4 h-4" aria-hidden />
         Back to Co-Players
       </Link>
+
+      {source === "mock" ? (
+        <p className="font-label text-label-sm text-amber-accent">
+          Showing mock match detail — sign in with a configured API for live data.
+        </p>
+      ) : null}
 
       <section className="bg-surface border border-border rounded-lg overflow-hidden">
         <div className="p-gutter-xl border-b border-border space-y-gutter-lg">

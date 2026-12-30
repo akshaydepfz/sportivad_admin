@@ -299,6 +299,77 @@ export type BackendCustomerDetail = {
   cancelledBookings: number;
 };
 
+export type BackendCoplayerMatchStatus = "open" | "full" | "cancelled" | "completed";
+
+export type BackendCoplayerHost = {
+  userId: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  verified: boolean;
+};
+
+export type BackendAdminCoplayerMatch = {
+  id: string;
+  hostUserId: string;
+  sport: string;
+  venueName: string;
+  venueAddress?: string | null;
+  venueId?: string | null;
+  startAt: string;
+  durationMinutes?: number | null;
+  maxPlayers: number;
+  joinedCount: number;
+  skillRequired: string;
+  costPerPlayer: number;
+  currency: string;
+  about?: string | null;
+  description?: string | null;
+  rules?: string[];
+  coverImageUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  status: BackendCoplayerMatchStatus;
+  createdAt: string;
+  updatedAt: string;
+  host: BackendCoplayerHost;
+  city: string;
+  reportCount: number;
+};
+
+export type BackendCoplayerListCounts = {
+  all: number;
+  open: number;
+  full: number;
+  upcoming: number;
+  completed: number;
+  cancelled: number;
+  reported: number;
+  participants: number;
+};
+
+export type BackendCoplayerListPayload = {
+  matches: BackendAdminCoplayerMatch[];
+  total: number;
+  counts: BackendCoplayerListCounts;
+};
+
+export type BackendCoplayerParticipant = {
+  userId?: string | null;
+  fullName: string;
+  avatarUrl?: string | null;
+  skill?: string;
+  isHost: boolean;
+  joinedAt: string;
+  phone: string;
+  email?: string | null;
+  profileCompleted: boolean;
+};
+
+export type BackendCoplayerMatchDetail = BackendAdminCoplayerMatch & {
+  hostMatchesCreated: number;
+  participants: BackendCoplayerParticipant[];
+};
+
 export type BackendListing = {
   id: string;
   partnerId: string;

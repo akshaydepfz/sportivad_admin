@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarClock,
   Download,
@@ -13,17 +13,15 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import type { AdminCoplayersListResult } from "@/lib/co-players/admin-co-players";
+import { displayMatchId } from "@/lib/co-players/map-from-api";
 import {
   type CoPlayerMatch,
   type MatchTab,
-  coPlayerMatches,
-  coPlayerStats,
   hideMatchReasons,
   matchCities,
-  matchListTotal,
   matchSports,
   matchTabLabels,
-  reportedMatchQueue,
 } from "@/lib/co-players-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,10 +59,11 @@ function matchStatusBadge(status: CoPlayerMatch["status"]) {
   }
 }
 
-export function CoPlayersManagement() {
+export function CoPlayersManagement({ initial }: { initial: AdminCoplayersListResult }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<MatchTab>("all");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sport, setSport] = useState("All");
   const [city, setCity] = useState("All");
   const [reportFilter, setReportFilter] = useState("All");
@@ -72,20 +71,62 @@ export function CoPlayersManagement() {
   const [hideReason, setHideReason] = useState("");
   const [hideNote, setHideNote] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [listState, setListState] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const skipNextFetch = useRef(true);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(handle);
+  }, [search]);
+
+  useEffect(() => {
+    if (skipNextFetch.current && activeTab === "all" && debouncedSearch === "") {
+      skipNextFetch.current = false;
+      return;
+    }
+    skipNextFetch.current = false;
+
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const params = new URLSearchParams({ tab: activeTab });
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        const res = await fetch(`/api/admin/coplayer-matches?${params.toString()}`);
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error ?? "Failed to load co-player matches");
+        }
+        const data = (await res.json()) as AdminCoplayersListResult;
+        if (!cancelled) setListState(data);
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Failed to load co-player matches");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, debouncedSearch]);
+
+  const { stats, tabCounts, total, reportedQueue, source } = listState;
 
   const filtered = useMemo(() => {
-    return coPlayerMatches.filter((m) => {
-      if (activeTab !== "all" && m.status !== activeTab) return false;
+    return listState.matches.filter((m) => {
       if (sport !== "All" && m.sport !== sport) return false;
       if (city !== "All" && m.city !== city) return false;
       if (reportFilter === "Reported Only" && m.reports === 0) return false;
       if (reportFilter === "No Reports" && m.reports > 0) return false;
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      const hay = `${m.id} ${m.title} ${m.creator} ${m.venue} ${m.city}`.toLowerCase();
-      return hay.includes(q);
+      return true;
     });
-  }, [activeTab, search, sport, city, reportFilter]);
+  }, [listState.matches, sport, city, reportFilter]);
 
   function clearFilters() {
     setSearch("");
@@ -111,7 +152,7 @@ export function CoPlayersManagement() {
     setHideModalMatch(null);
   }
 
-  const reportedTabBadge = coPlayerMatches.filter((m) => m.status === "Reported").length;
+  const reportedTabBadge = tabCounts.Reported;
 
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl w-full mx-auto space-y-gutter-xl pb-section">
@@ -125,6 +166,12 @@ export function CoPlayersManagement() {
           </h1>
           <p className="font-body text-body-md text-muted-text mt-gutter-xs">
             Monitor community matches, player participation and Co-Player activity across Sportivad.
+            {source === "mock" ? (
+              <span className="block text-label-sm text-amber-accent mt-gutter-xs">
+                Using mock data — set SPORTIVAD_API_BASE_URL and sign in to load live co-player matches
+                from the API.
+              </span>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -145,39 +192,39 @@ export function CoPlayersManagement() {
       >
         <KpiCard
           label="Total Matches"
-          value={coPlayerStats.total.value}
-          footnote={coPlayerStats.total.footnote}
+          value={stats.total.value}
+          footnote={stats.total.footnote}
           icon={Trophy}
         />
         <KpiCard
           label="Active Matches"
-          value={coPlayerStats.active.value}
-          footnote={coPlayerStats.active.footnote}
+          value={stats.active.value}
+          footnote={stats.active.footnote}
           icon={UserRound}
           highlightValue
         />
         <KpiCard
           label="Participants"
-          value={coPlayerStats.participants.value}
-          footnote={coPlayerStats.participants.footnote}
+          value={stats.participants.value}
+          footnote={stats.participants.footnote}
           icon={Users}
         />
         <KpiCard
           label="Completed"
-          value={coPlayerStats.completed.value}
-          footnote={coPlayerStats.completed.footnote}
+          value={stats.completed.value}
+          footnote={stats.completed.footnote}
           icon={Trophy}
         />
         <KpiCard
           label="Upcoming"
-          value={coPlayerStats.upcoming.value}
-          footnote={coPlayerStats.upcoming.footnote}
+          value={stats.upcoming.value}
+          footnote={stats.upcoming.footnote}
           icon={CalendarClock}
         />
         <KpiCard
           label="Reported"
-          value={coPlayerStats.reported.value}
-          footnote={coPlayerStats.reported.footnote}
+          value={stats.reported.value}
+          footnote={stats.reported.footnote}
           icon={Flag}
           variant="amber"
         />
@@ -263,7 +310,22 @@ export function CoPlayersManagement() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {loadError ? (
+          <p className="px-gutter-lg py-gutter-md font-label text-label-sm text-error" role="alert">
+            {loadError}
+          </p>
+        ) : null}
+
+        <div className="overflow-x-auto relative">
+          {loading ? (
+            <div
+              className="absolute inset-0 bg-surface/60 z-10 flex items-center justify-center"
+              aria-busy="true"
+              aria-label="Loading matches"
+            >
+              <span className="font-label text-label-md text-muted-text">Loading…</span>
+            </div>
+          ) : null}
           <table className="w-full min-w-[1040px] text-left">
             <thead className="bg-surface-subtle/80 border-b border-border">
               <tr className="font-label text-label-sm text-muted-text uppercase tracking-wide">
@@ -310,7 +372,9 @@ export function CoPlayersManagement() {
                   >
                     <td className="pl-gutter-lg pr-2 py-2.5 whitespace-nowrap">
                       <p className="font-label text-label-md text-on-surface">{match.title}</p>
-                      <p className="font-label text-label-sm text-primary tabular-nums">{match.id}</p>
+                      <p className="font-label text-label-sm text-primary tabular-nums">
+                        {displayMatchId(match.id)}
+                      </p>
                     </td>
                     <td className="px-2 py-2.5 whitespace-nowrap font-body text-body-sm text-on-surface">
                       {match.creator}
@@ -365,7 +429,7 @@ export function CoPlayersManagement() {
         </div>
 
         <p className="px-gutter-lg py-gutter-md border-t border-border font-body text-body-sm text-muted-text">
-          Showing 1–{filtered.length} of {matchListTotal.toLocaleString("en-IN")} matches
+          Showing 1–{filtered.length} of {total.toLocaleString("en-IN")} matches
         </p>
       </article>
 
@@ -383,7 +447,7 @@ export function CoPlayersManagement() {
             </p>
           </div>
           <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-bg text-on-amber-bg font-label text-label-sm tabular-nums">
-            {reportedMatchQueue.length} Pending Review
+            {reportedQueue.length} Pending Review
           </span>
         </div>
 
@@ -414,7 +478,7 @@ export function CoPlayersManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {reportedMatchQueue.map((row) => (
+              {reportedQueue.map((row) => (
                 <tr key={row.id} className="hover:bg-surface-subtle/70 transition-colors">
                   <td className="pl-gutter-lg pr-2 py-2.5 whitespace-nowrap">
                     <p className="font-label text-label-md text-on-surface">{row.title}</p>
@@ -442,7 +506,9 @@ export function CoPlayersManagement() {
                     <button
                       type="button"
                       onClick={() => {
-                        const match = coPlayerMatches.find((m) => m.id === row.id);
+                        const match = listState.matches.find(
+                          (m) => m.id === row.id || displayMatchId(m.id) === row.id
+                        );
                         if (match) openHideModal(match);
                       }}
                       className="px-2.5 py-1 rounded-sm bg-danger-bg text-on-danger-bg font-label text-label-sm hover:opacity-90"
