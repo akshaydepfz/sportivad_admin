@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { SportivadLogoMark } from "@/components/admin/sportivad-logo";
 import { Button } from "@/components/ui/button";
@@ -18,18 +18,39 @@ const brandHighlights = [
 
 export function LoginScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") ?? "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
     setIsSubmitting(true);
-    window.setTimeout(() => {
-      router.push("/");
-    }, 400);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, remember }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setError(data?.error ?? "Sign in failed. Check your credentials and try again.");
+        return;
+      }
+      const destination =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      router.replace(destination);
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -104,6 +125,14 @@ export function LoginScreen() {
             onSubmit={handleSubmit}
             className="bg-surface border border-border rounded-lg p-gutter-xl shadow-[0_1px_2px_rgba(23,35,29,0.04)] space-y-gutter-lg"
           >
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-md border border-danger-bg bg-danger-bg px-gutter-md py-gutter-sm font-body text-body-sm text-on-danger-bg"
+              >
+                {error}
+              </p>
+            ) : null}
             <div className="space-y-gutter-md">
               <div className="space-y-gutter-xs">
                 <label htmlFor="email" className="font-label text-label-md text-on-surface">

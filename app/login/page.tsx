@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LoginScreen } from "@/components/auth/login-screen";
 
 export const metadata: Metadata = {
@@ -7,5 +8,15 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginScreen />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center font-body text-body-sm text-muted-text">
+          Loading sign in…
+        </div>
+      }
+    >
+      <LoginScreen />
+    </Suspense>
+  );
 }

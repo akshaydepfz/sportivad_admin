@@ -60,3 +60,20 @@ export type SportivadApiError = {
 export type SportivadDataEnvelope<T> = {
   data: T;
 };
+
+export type BackendSuperAdmin = {
+  id: string;
+  firebaseUid: string;
+  email: string;
+  fullName: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BackendAdminLoginPayload = {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  admin: BackendSuperAdmin;
+};

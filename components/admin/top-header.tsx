@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, ChevronRight, Menu, Search, Settings } from "lucide-react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export type AdminHeaderConfig = {
   section?: string;
@@ -91,6 +92,8 @@ export function TopHeader({
         >
           <Settings className="w-4 h-4" aria-hidden />
         </button>
+
+        <SignOutButton />
       </div>
     </header>
   );

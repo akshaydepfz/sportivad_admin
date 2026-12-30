@@ -29,14 +29,20 @@ type FetchOptions = {
   method?: string;
   searchParams?: Record<string, string | number | undefined>;
   body?: unknown;
+  /** Omit X-Admin-Key (public admin routes such as dev login). */
+  skipAdminKey?: boolean;
 };
 
-export async function sportivadAdminFetch<T>(
-  path: string,
-  options: FetchOptions = {}
-): Promise<T> {
+export function getSportivadApiBaseUrl(): string {
+  return process.env.SPORTIVAD_API_BASE_URL?.replace(/\/$/, "") ?? "";
+}
+
+async function sportivadFetch<T>(path: string, options: FetchOptions, bearerToken?: string): Promise<T> {
   const { baseUrl, adminKey } = getSportivadConfig();
-  if (!baseUrl || !adminKey) {
+  if (!baseUrl) {
+    throw new Error("Sportivad API is not configured. Set SPORTIVAD_API_BASE_URL.");
+  }
+  if (!options.skipAdminKey && !adminKey) {
     throw new Error(
       "Sportivad API is not configured. Set SPORTIVAD_API_BASE_URL and SPORTIVAD_ADMIN_API_KEY."
     );
@@ -50,13 +56,20 @@ export async function sportivadAdminFetch<T>(
     }
   }
 
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  };
+  if (bearerToken) {
+    headers.Authorization = `Bearer ${bearerToken}`;
+  }
+  if (!options.skipAdminKey && adminKey) {
+    headers["X-Admin-Key"] = adminKey;
+  }
+
   const res = await fetch(url, {
     method: options.method ?? "GET",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-Admin-Key": adminKey,
-    },
+    headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
     cache: "no-store",
   });
@@ -82,4 +95,15 @@ export async function sportivadAdminFetch<T>(
     return (parsed as SportivadDataEnvelope<T>).data;
   }
   return parsed as T;
+}
+
+export async function sportivadAdminFetch<T>(
+  path: string,
+  options: FetchOptions = {}
+): Promise<T> {
+  return sportivadFetch<T>(path, options);
+}
+
+export async function sportivadBearerFetch<T>(path: string, accessToken: string): Promise<T> {
+  return sportivadFetch<T>(path, { skipAdminKey: true }, accessToken);
 }
