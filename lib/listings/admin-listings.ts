@@ -133,3 +133,55 @@ export async function fetchAdminListingDetail(
     source: "api",
   };
 }
+
+async function partnerForListing(
+  token: string,
+  partnerId: string
+): Promise<BackendPartner | null> {
+  try {
+    return await sportivadBearerFetch<BackendPartner>(
+      `/admin/partners/${encodeURIComponent(partnerId)}`,
+      token
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function moderationListingFetch(
+  listingId: string,
+  pathSuffix: string,
+  body?: Record<string, string>
+): Promise<AdminListingDetailResult> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to moderate listings.");
+  }
+  const row = await sportivadBearerFetch<BackendListing>(
+    `/admin/listings/${encodeURIComponent(listingId)}${pathSuffix}`,
+    token,
+    { method: "POST", body: body ?? {} }
+  );
+  const partner = await partnerForListing(token, row.partnerId);
+  return { detail: mapBackendListingDetail(row, partner), source: "api" };
+}
+
+export async function approveAdminListing(
+  listingId: string
+): Promise<AdminListingDetailResult> {
+  return moderationListingFetch(listingId, "/approve");
+}
+
+export async function rejectAdminListing(
+  listingId: string,
+  reason: string
+): Promise<AdminListingDetailResult> {
+  return moderationListingFetch(listingId, "/reject", { reason: reason.trim() });
+}
+
+export async function requestChangesAdminListing(
+  listingId: string,
+  message: string
+): Promise<AdminListingDetailResult> {
+  return moderationListingFetch(listingId, "/request-changes", { message: message.trim() });
+}

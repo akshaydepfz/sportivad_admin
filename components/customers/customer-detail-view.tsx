@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   BadgeCheck,
   Ban,
-  ChevronDown,
   Copy,
   Download,
   Mail,
@@ -85,8 +85,59 @@ export function CustomerDetailView({
   detail: CustomerDetail;
   source?: "api" | "mock";
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<CustomerDetailTab>("overview");
+  const [suspendOpen, setSuspendOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const { customer } = detail;
+
+  const isSuspended = customer.status === "Suspended";
+  const canSuspend = source === "api" && !isSuspended;
+
+  async function handleSuspend() {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/customers/${encodeURIComponent(customer.id)}/suspend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: suspendReason.trim() || undefined }),
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Failed to suspend customer");
+      }
+      setSuspendOpen(false);
+      setSuspendReason("");
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to suspend customer");
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleReactivate() {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/customers/${encodeURIComponent(customer.id)}/reactivate`,
+        { method: "POST" }
+      );
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Failed to reactivate customer");
+      }
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to reactivate customer");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   function tabBadge(tab: (typeof tabs)[0]) {
     if (tab.id === "bookings") return String(detail.bookingListTotal);
@@ -155,18 +206,40 @@ export function CustomerDetailView({
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-gutter-sm shrink-0">
-              <Button
-                variant="secondary"
-                className="text-danger-accent bg-danger-bg/30 border-danger-accent/30 text-label-md"
-              >
-                <Ban className="w-4 h-4" aria-hidden />
-                Suspend Account
-              </Button>
-              <Button variant="secondary" className="text-label-md">
-                More Actions
-                <ChevronDown className="w-4 h-4 text-muted-text" aria-hidden />
-              </Button>
+            <div className="flex flex-col items-stretch lg:items-end gap-gutter-sm shrink-0">
+              {actionError ? (
+                <p className="font-label text-label-sm text-danger-accent max-w-sm text-right">
+                  {actionError}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-gutter-sm">
+                {canSuspend ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-danger-accent bg-danger-bg/30 border-danger-accent/30 text-label-md"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setActionError(null);
+                      setSuspendOpen(true);
+                    }}
+                  >
+                    <Ban className="w-4 h-4" aria-hidden />
+                    Suspend Account
+                  </Button>
+                ) : null}
+                {source === "api" && isSuspended ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    className="text-label-md"
+                    disabled={actionLoading}
+                    onClick={() => void handleReactivate()}
+                  >
+                    Reactivate Account
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -248,6 +321,67 @@ export function CustomerDetailView({
           {activeTab === "activity" ? <ActivityPanel detail={detail} full /> : null}
         </div>
       </section>
+
+      {suspendOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-on-background/40"
+          role="presentation"
+          onClick={() => {
+            if (!actionLoading) {
+              setSuspendOpen(false);
+              setSuspendReason("");
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal
+            aria-labelledby="suspend-customer-title"
+            className="w-full max-w-md bg-surface border border-border rounded-lg p-gutter-xl space-y-gutter-lg shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="suspend-customer-title" className="font-headline text-headline-md text-on-surface">
+              Suspend customer
+            </h2>
+            <p className="font-body text-body-sm text-muted-text">
+              Suspend <span className="text-on-surface font-medium">{customer.name}</span>? They will
+              not be able to book or complete their profile until reactivated.
+            </p>
+            <label className="block space-y-gutter-xs">
+              <span className="font-label text-label-sm text-muted-text">Reason (optional)</span>
+              <textarea
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                rows={3}
+                className="w-full rounded-md border border-border bg-surface px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface"
+                placeholder="Policy violation, fraud review, etc."
+              />
+            </label>
+            <div className="flex justify-end gap-gutter-sm">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={actionLoading}
+                onClick={() => {
+                  setSuspendOpen(false);
+                  setSuspendReason("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="text-danger-accent border-danger-accent/40"
+                disabled={actionLoading}
+                onClick={() => void handleSuspend()}
+              >
+                {actionLoading ? "Suspending…" : "Confirm suspension"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

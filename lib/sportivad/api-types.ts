@@ -7,7 +7,8 @@ export type BackendPartnerStatus =
   | "submitted"
   | "under_review"
   | "approved"
-  | "rejected";
+  | "rejected"
+  | "suspended";
 
 export type BackendPartner = {
   id: string;
@@ -29,6 +30,7 @@ export type BackendPartner = {
   termsAcceptedAt?: string | null;
   status: BackendPartnerStatus;
   rejectionReason?: string | null;
+  suspensionReason?: string | null;
   submittedAt?: string | null;
   reviewedAt?: string | null;
   createdAt: string;
@@ -255,6 +257,8 @@ export type BackendUser = {
   interests: string[];
   avatarUrl?: string | null;
   profileCompleted: boolean;
+  accountStatus?: "active" | "suspended";
+  suspensionReason?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -329,6 +333,11 @@ export type BackendAdminCoplayerMatch = {
   latitude?: number | null;
   longitude?: number | null;
   status: BackendCoplayerMatchStatus;
+  hiddenAt?: string | null;
+  hiddenReason?: string | null;
+  hiddenAdminNote?: string | null;
+  cancellationReason?: string | null;
+  cancelledBy?: "host" | "admin" | null;
   createdAt: string;
   updatedAt: string;
   host: BackendCoplayerHost;

@@ -126,7 +126,7 @@ export function mapBackendCoplayerMatchDetail(row: BackendCoplayerMatchDetail): 
   return {
     match,
     displayTitle: match.title,
-    visibility: "Public",
+    visibility: row.hiddenAt ? "Hidden" : "Public",
     scheduleLabel: `Match: ${match.date}, ${match.time} – ${endTimeLabel(row.startAt, row.durationMinutes)}`,
     createdLabel: `Created ${formatDateLong(row.createdAt)}`,
     lastUpdated: formatDateTime(row.updatedAt),
@@ -162,7 +162,16 @@ export function mapBackendCoplayerMatchDetail(row: BackendCoplayerMatchDetail): 
       },
     ],
     reportsCount: row.reportCount ?? 0,
-    adminNotes: [],
+    adminNotes:
+      row.hiddenAdminNote?.trim() ?
+        [
+          {
+            author: "Sportivad Admin",
+            time: formatDateTime(row.updatedAt),
+            body: row.hiddenAdminNote.trim(),
+          },
+        ]
+      : [],
   };
 }
 

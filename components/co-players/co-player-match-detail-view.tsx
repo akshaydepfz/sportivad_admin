@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -104,6 +105,7 @@ export function CoPlayerMatchDetailView({
   detail: CoPlayerMatchDetail;
   source?: "api" | "mock";
 }) {
+  const router = useRouter();
   const { match } = detail;
   const [moreOpen, setMoreOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
@@ -114,11 +116,38 @@ export function CoPlayerMatchDetailView({
   const [cancelReason, setCancelReason] = useState("");
   const [internalNote, setInternalNote] = useState("");
   const [toast, setToast] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const isHidden = detail.visibility === "Hidden";
+  const isTerminal = match.status === "Cancelled" || match.status === "Completed";
+  const canModerate = source === "api";
 
   function showToast(msg: string) {
     setToast(msg);
     window.setTimeout(() => setToast(null), 3200);
+  }
+
+  async function postModeration(path: string, body?: Record<string, string | undefined>) {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body ?? {}),
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Request failed");
+      }
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Request failed");
+      throw e;
+    } finally {
+      setActionLoading(false);
+    }
   }
 
   const kpiCards = [
@@ -166,7 +195,7 @@ export function CoPlayerMatchDetailView({
                 <div className="flex flex-wrap items-center gap-gutter-sm mt-gutter-sm">
                   <Badge variant="neutral">{match.sport}</Badge>
                   {statusBadge(match.status)}
-                  <Badge variant="neutral">{hidden ? "Hidden" : detail.visibility}</Badge>
+                  <Badge variant="neutral">{detail.visibility}</Badge>
                 </div>
                 <p className="font-body text-body-sm text-muted-text mt-gutter-sm tabular-nums">
                   {detail.scheduleLabel}
@@ -174,21 +203,56 @@ export function CoPlayerMatchDetailView({
                 <p className="font-body text-body-sm text-muted-text">{detail.createdLabel}</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-gutter-sm shrink-0 items-start">
-              <Button
-                variant="secondary"
-                className="text-label-md"
-                onClick={() => (hidden ? setRestoreOpen(true) : setHideOpen(true))}
-              >
-                {hidden ? "Restore Match" : "Hide Match"}
-              </Button>
-              <Button
-                variant="secondary"
-                className="text-danger-accent border-danger-accent/40 text-label-md"
-                onClick={() => setCancelOpen(true)}
-              >
-                Cancel Match
-              </Button>
+            <div className="flex flex-col items-stretch lg:items-end gap-gutter-sm shrink-0 items-start">
+              {actionError ? (
+                <p className="font-label text-label-sm text-danger-accent max-w-sm text-right">
+                  {actionError}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-gutter-sm">
+              {canModerate && !isTerminal ? (
+                isHidden ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-label-md"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setActionError(null);
+                      setRestoreOpen(true);
+                    }}
+                  >
+                    Restore Match
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-label-md"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setActionError(null);
+                      setHideOpen(true);
+                    }}
+                  >
+                    Hide Match
+                  </Button>
+                )
+              ) : null}
+              {canModerate && !isTerminal ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="text-danger-accent border-danger-accent/40 text-label-md"
+                  disabled={actionLoading}
+                  onClick={() => {
+                    setActionError(null);
+                    setCancelOpen(true);
+                  }}
+                >
+                  Cancel Match
+                </Button>
+              ) : null}
               <div className="relative">
                 <Button
                   variant="secondary"
@@ -226,6 +290,7 @@ export function CoPlayerMatchDetailView({
                     </button>
                   </div>
                 ) : null}
+              </div>
               </div>
             </div>
           </div>
@@ -540,7 +605,7 @@ export function CoPlayerMatchDetailView({
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-text">Match visibility</dt>
                   <dd className="font-label text-label-md text-on-surface">
-                    {hidden ? "Hidden" : detail.visibility}
+                    {detail.visibility}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -610,14 +675,25 @@ export function CoPlayerMatchDetailView({
               Cancel
             </Button>
             <Button
-              disabled={!hideReason}
+              disabled={!hideReason || actionLoading || !canModerate}
               onClick={() => {
-                setHidden(true);
-                setHideOpen(false);
-                showToast(`Hidden ${match.id}`);
+                void (async () => {
+                  try {
+                    await postModeration(
+                      `/api/admin/coplayer-matches/${encodeURIComponent(match.id)}/hide`,
+                      { reason: hideReason, note: hideNote.trim() || undefined }
+                    );
+                    setHideOpen(false);
+                    setHideReason("");
+                    setHideNote("");
+                    showToast(`Hidden ${match.id}`);
+                  } catch {
+                    /* actionError set */
+                  }
+                })();
               }}
             >
-              Confirm Hide
+              {actionLoading ? "Hiding…" : "Confirm Hide"}
             </Button>
           </div>
         </Modal>
@@ -638,13 +714,22 @@ export function CoPlayerMatchDetailView({
               Cancel
             </Button>
             <Button
+              disabled={actionLoading || !canModerate}
               onClick={() => {
-                setHidden(false);
-                setRestoreOpen(false);
-                showToast(`Restored ${match.id}`);
+                void (async () => {
+                  try {
+                    await postModeration(
+                      `/api/admin/coplayer-matches/${encodeURIComponent(match.id)}/restore`
+                    );
+                    setRestoreOpen(false);
+                    showToast(`Restored ${match.id}`);
+                  } catch {
+                    /* actionError set */
+                  }
+                })();
               }}
             >
-              Restore Match
+              {actionLoading ? "Restoring…" : "Restore Match"}
             </Button>
           </div>
         </Modal>
@@ -675,13 +760,24 @@ export function CoPlayerMatchDetailView({
             </Button>
             <Button
               className="bg-danger-bg text-on-danger-bg hover:opacity-90"
-              disabled={!cancelReason}
+              disabled={!cancelReason || actionLoading || !canModerate}
               onClick={() => {
-                setCancelOpen(false);
-                showToast(`Cancelled ${match.id}`);
+                void (async () => {
+                  try {
+                    await postModeration(
+                      `/api/admin/coplayer-matches/${encodeURIComponent(match.id)}/cancel`,
+                      { reason: cancelReason }
+                    );
+                    setCancelOpen(false);
+                    setCancelReason("");
+                    showToast(`Cancelled ${match.id}`);
+                  } catch {
+                    /* actionError set */
+                  }
+                })();
               }}
             >
-              Confirm Cancellation
+              {actionLoading ? "Cancelling…" : "Confirm Cancellation"}
             </Button>
           </div>
         </Modal>

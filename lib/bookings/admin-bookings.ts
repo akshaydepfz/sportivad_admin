@@ -128,3 +128,36 @@ export async function fetchAdminBookingDetail(
     source: "api",
   };
 }
+
+async function moderationBookingDetail(
+  bookingId: string,
+  pathSuffix: string,
+  body?: Record<string, string>
+): Promise<AdminBookingDetailResult> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to cancel bookings.");
+  }
+  const row = await sportivadBearerFetch<BackendBooking>(
+    `/admin/bookings/${encodeURIComponent(bookingId)}${pathSuffix}`,
+    token,
+    { method: "POST", body: body ?? {} }
+  );
+  let partner: BackendPartner | null = null;
+  try {
+    partner = await sportivadBearerFetch<BackendPartner>(
+      `/admin/partners/${encodeURIComponent(row.partnerId)}`,
+      token
+    );
+  } catch {
+    partner = null;
+  }
+  return { detail: mapBackendBookingDetail(row, partner), source: "api" };
+}
+
+export async function cancelAdminBooking(
+  bookingId: string,
+  reason: string
+): Promise<AdminBookingDetailResult> {
+  return moderationBookingDetail(bookingId, "/cancel", { reason: reason.trim() });
+}

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { AdminCustomersListResult } from "@/lib/customers/admin-customers";
 import { displayCustomerId } from "@/lib/customers/map-from-api";
+import { downloadCustomersExcel } from "@/lib/export/customers-excel";
 import { type Customer, type CustomerTab, formatCustomerSpend } from "@/lib/customers-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,8 @@ export function CustomersManagement({ initial }: { initial: AdminCustomersListRe
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [modal, setModal] = useState<"suspend" | "activate" | null>(null);
   const [modalCustomer, setModalCustomer] = useState<Customer | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [listState, setListState] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -127,10 +130,46 @@ export function CustomersManagement({ initial }: { initial: AdminCustomersListRe
     setSearch("");
   }
 
+  function handleExportCustomers() {
+    downloadCustomersExcel(filtered);
+  }
+
   function openAction(type: "suspend" | "activate", customer: Customer) {
     setMenuOpenId(null);
     setModalCustomer(customer);
+    setModalError(null);
     setModal(type);
+  }
+
+  async function confirmModalAction() {
+    if (!modalCustomer || !modal || listState.source !== "api") {
+      setModal(null);
+      return;
+    }
+    setModalLoading(true);
+    setModalError(null);
+    try {
+      const path =
+        modal === "suspend"
+          ? `/api/admin/customers/${encodeURIComponent(modalCustomer.id)}/suspend`
+          : `/api/admin/customers/${encodeURIComponent(modalCustomer.id)}/reactivate`;
+      const res = await fetch(path, {
+        method: "POST",
+        headers: modal === "suspend" ? { "Content-Type": "application/json" } : undefined,
+        body: modal === "suspend" ? JSON.stringify({}) : undefined,
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Request failed");
+      }
+      setModal(null);
+      setModalCustomer(null);
+      router.refresh();
+    } catch (e) {
+      setModalError(e instanceof Error ? e.message : "Request failed");
+    } finally {
+      setModalLoading(false);
+    }
   }
 
   const cities = ["Kozhikode", "Kochi", "Bengaluru", "Thrissur", "Malappuram", "Kannur"];
@@ -155,7 +194,13 @@ export function CustomersManagement({ initial }: { initial: AdminCustomersListRe
             ) : null}
           </p>
         </div>
-        <Button variant="secondary" className="py-gutter-sm text-label-lg">
+        <Button
+          type="button"
+          variant="secondary"
+          className="py-gutter-sm text-label-lg"
+          disabled={filtered.length === 0}
+          onClick={handleExportCustomers}
+        >
           <Download className="w-4 h-4 text-primary" aria-hidden />
           Export Customers
         </Button>
@@ -488,19 +533,32 @@ export function CustomersManagement({ initial }: { initial: AdminCustomersListRe
             </h2>
             <p className="font-body text-body-sm text-muted-text">
               {modal === "suspend"
-                ? `Suspend ${modalCustomer.name} (${modalCustomer.id})? They will not be able to book until reactivated.`
-                : `Reactivate ${modalCustomer.name} (${modalCustomer.id}) and restore booking access.`}
+                ? `Suspend ${modalCustomer.name} (${displayCustomerId(modalCustomer.id)})? They will not be able to book until reactivated.`
+                : `Reactivate ${modalCustomer.name} (${displayCustomerId(modalCustomer.id)}) and restore booking access.`}
             </p>
+            {modalError ? (
+              <p className="font-label text-label-sm text-danger-accent">{modalError}</p>
+            ) : null}
+            {listState.source === "mock" ? (
+              <p className="font-label text-label-sm text-amber-accent">
+                Sign in with the API configured to suspend or reactivate live accounts.
+              </p>
+            ) : null}
             <div className="flex justify-end gap-gutter-sm">
-              <Button variant="secondary" onClick={() => setModal(null)}>
+              <Button variant="secondary" disabled={modalLoading} onClick={() => setModal(null)}>
                 Cancel
               </Button>
               <Button
                 variant="secondary"
                 className={modal === "suspend" ? "text-danger-accent border-danger-accent/40" : ""}
-                onClick={() => setModal(null)}
+                disabled={modalLoading || listState.source !== "api"}
+                onClick={() => void confirmModalAction()}
               >
-                {modal === "suspend" ? "Confirm Suspension" : "Confirm Activation"}
+                {modalLoading
+                  ? "Please wait…"
+                  : modal === "suspend"
+                    ? "Confirm Suspension"
+                    : "Confirm Activation"}
               </Button>
             </div>
           </div>

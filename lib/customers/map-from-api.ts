@@ -60,6 +60,7 @@ function regPeriodFromDate(iso: string): string {
 }
 
 function customerStatus(row: BackendAdminCustomerItem): CustomerStatus {
+  if (row.accountStatus === "suspended") return "Suspended";
   if (row.profileCompleted || row.bookingCount > 0) return "Active";
   return "Inactive";
 }

@@ -1,19 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Check,
-  ChevronDown,
-  Copy,
   Download,
   ExternalLink,
-  MoreHorizontal,
   QrCode,
 } from "lucide-react";
 import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import type { BookingDetail } from "@/lib/booking-detail-data";
+import { downloadBookingInvoice } from "@/lib/export/booking-invoice";
 import { formatBookingAmount } from "@/lib/bookings-data";
 import { displayPartnerId } from "@/lib/partners/map-from-api";
 import { Badge } from "@/components/ui/badge";
@@ -80,11 +79,42 @@ export function BookingDetailView({
   detail: BookingDetail;
   source?: "api" | "mock";
 }) {
+  const router = useRouter();
   const { booking } = detail;
   const [showGatewayLogs, setShowGatewayLogs] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [refundOpen, setRefundOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const canCancel =
+    booking.bookingStatus !== "Cancelled" &&
+    booking.bookingStatus !== "Completed" &&
+    booking.bookingStatus !== "Checked In";
+
+  async function handleCancelBooking() {
+    const reason = cancelReason.trim();
+    if (!reason) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(booking.id)}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Failed to cancel booking");
+      }
+      setCancelOpen(false);
+      setCancelReason("");
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to cancel booking");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl mx-auto space-y-gutter-xl pb-section">
@@ -119,21 +149,29 @@ export function BookingDetailView({
               </p>
             </div>
             <div className="flex flex-wrap gap-gutter-sm shrink-0">
+              {canCancel ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="text-danger-accent border-danger-accent/40 text-label-md"
+                  disabled={actionLoading}
+                  onClick={() => {
+                    setActionError(null);
+                    setCancelOpen(true);
+                  }}
+                >
+                  Cancel Booking
+                </Button>
+              ) : null}
               <Button
+                type="button"
                 variant="secondary"
-                className="text-danger-accent border-danger-accent/40 text-label-md"
-                onClick={() => setCancelOpen(true)}
+                className="text-label-md"
+                onClick={() => downloadBookingInvoice(detail)}
               >
-                Cancel Booking
-              </Button>
-              <Button variant="secondary" className="text-label-md" onClick={() => setRefundOpen(true)}>
-                Issue Refund
-              </Button>
-              <Button variant="secondary" className="text-label-md">
                 <Download className="w-4 h-4" aria-hidden />
                 Download Invoice
               </Button>
-              <MoreMenu open={moreOpen} onToggle={() => setMoreOpen((v) => !v)} />
             </div>
           </div>
 
@@ -409,30 +447,39 @@ export function BookingDetailView({
         </div>
       </section>
 
+      {actionError ? (
+        <p className="font-body text-body-sm text-danger-accent" role="alert">
+          {actionError}
+        </p>
+      ) : null}
+
       {cancelOpen ? (
         <Modal
           title="Cancel This Booking?"
-          onClose={() => setCancelOpen(false)}
-          confirmLabel="Confirm Cancellation"
+          onClose={() => {
+            if (actionLoading) return;
+            setCancelOpen(false);
+            setCancelReason("");
+          }}
+          confirmLabel={actionLoading ? "Cancelling…" : "Confirm Cancellation"}
           confirmDanger
+          confirmDisabled={actionLoading || !cancelReason.trim()}
+          onConfirm={() => void handleCancelBooking()}
         >
           <p className="font-body text-body-sm text-muted-text">
-            This will cancel booking #{booking.id} and notify the customer and partner. Refunds follow
-            the listing cancellation policy.
+            This will cancel booking #{booking.id}. Paid online bookings are marked refunded
+            automatically; pay-at-venue bookings are cancelled without a gateway refund.
           </p>
-        </Modal>
-      ) : null}
-
-      {refundOpen ? (
-        <Modal
-          title="Process Refund"
-          onClose={() => setRefundOpen(false)}
-          confirmLabel="Confirm Refund"
-        >
-          <p className="font-body text-body-sm text-muted-text">
-            Issue a full or partial refund for {formatBookingAmount(detail.payment.total)} via{" "}
-            {detail.paymentProvider}. This action is logged in the booking timeline.
-          </p>
+          <label className="block mt-gutter-md">
+            <span className="font-label text-label-md text-muted-text">Cancellation reason</span>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              rows={3}
+              className="mt-gutter-xs w-full rounded-sm border border-border bg-background px-3 py-2 font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              placeholder="e.g. Customer requested cancellation, venue unavailable…"
+            />
+          </label>
         </Modal>
       ) : null}
     </div>
@@ -535,49 +582,22 @@ function Row({
   );
 }
 
-function MoreMenu({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  return (
-    <div className="relative">
-      <Button variant="secondary" className="text-label-md px-gutter-md" onClick={onToggle}>
-        <MoreHorizontal className="w-4 h-4" aria-hidden />
-        More
-        <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-      </Button>
-      {open ? (
-        <div className="absolute right-0 top-full mt-1 z-10 min-w-[200px] py-1 rounded-md bg-surface border border-border shadow-sm">
-          <MenuItem icon={<Copy className="w-4 h-4" />} label="Resend Confirmation" />
-          <MenuItem icon={<Copy className="w-4 h-4" />} label="Copy Booking Link" />
-          <MenuItem icon={<ExternalLink className="w-4 h-4" />} label="Flag for Review" />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function MenuItem({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <button
-      type="button"
-      className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-on-surface hover:bg-surface-subtle text-left"
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 function Modal({
   title,
   children,
   onClose,
+  onConfirm,
   confirmLabel,
   confirmDanger,
+  confirmDisabled,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  onConfirm?: () => void;
   confirmLabel: string;
   confirmDanger?: boolean;
+  confirmDisabled?: boolean;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-on-background/40">
@@ -592,13 +612,15 @@ function Modal({
         </h2>
         {children}
         <div className="flex flex-wrap justify-end gap-gutter-sm">
-          <Button variant="secondary" className="text-label-md" onClick={onClose}>
-            Cancel
+          <Button type="button" variant="secondary" className="text-label-md" onClick={onClose}>
+            Close
           </Button>
           <Button
+            type="button"
             variant={confirmDanger ? "secondary" : "primary"}
             className={confirmDanger ? "text-danger-accent border-danger-accent/40 text-label-md" : "text-label-md"}
-            onClick={onClose}
+            disabled={confirmDisabled}
+            onClick={onConfirm ?? onClose}
           >
             {confirmLabel}
           </Button>

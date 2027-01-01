@@ -51,6 +51,8 @@ export function mapBackendStatus(status: BackendPartner["status"]): PartnerStatu
       return "Approved";
     case "rejected":
       return "Rejected";
+    case "suspended":
+      return "Suspended";
     case "under_review":
     case "submitted":
     case "kyc_completed":
@@ -167,10 +169,17 @@ export function mapPartnerStats(counts: BackendPartnerListCounts) {
 export function mapPartnerDetail(row: BackendPartner): PartnerDetail {
   const partner = mapBackendPartner(row);
   const approved = row.status === "approved";
+  const suspended = row.status === "suspended";
 
   return {
     partner,
-    accountStatus: approved ? "Active" : row.status === "rejected" ? "Pending" : "Pending",
+    accountStatus: suspended
+      ? "Suspended"
+      : approved
+        ? "Active"
+        : row.status === "rejected"
+          ? "Pending"
+          : "Pending",
     partnerSince: approved ? formatDate(row.reviewedAt ?? row.createdAt) : "—",
     appliedLabel: `Applied ${formatDate(row.submittedAt ?? row.createdAt)}`,
     totalListings: 0,
@@ -209,9 +218,13 @@ export function mapPartnerDetail(row: BackendPartner): PartnerDetail {
     activity: [
       {
         title: `Status: ${mapBackendStatus(row.status)}`,
-        description: row.rejectionReason
-          ? `Rejected — ${row.rejectionReason}`
-          : partner.legalName,
+        description: row.status === "suspended"
+          ? row.suspensionReason
+            ? `Suspended — ${row.suspensionReason}`
+            : "Partner account suspended by admin"
+          : row.rejectionReason
+            ? `Rejected — ${row.rejectionReason}`
+            : partner.legalName,
         time: formatDateTime(row.updatedAt),
       },
     ],

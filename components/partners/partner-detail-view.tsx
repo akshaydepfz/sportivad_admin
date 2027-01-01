@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -28,8 +29,59 @@ const tabDefs: DetailTabItem<PartnerDetailTab>[] = [
 ];
 
 export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<PartnerDetailTab>("overview");
+  const [suspendOpen, setSuspendOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const { partner } = detail;
+
+  const isSuspended = partner.status === "Suspended";
+  const canSuspend = partner.status === "Approved";
+
+  async function handleSuspend() {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/suspend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: suspendReason.trim() || undefined }),
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Failed to suspend partner");
+      }
+      setSuspendOpen(false);
+      setSuspendReason("");
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to suspend partner");
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleReactivate() {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/partners/${encodeURIComponent(partner.id)}/reactivate`,
+        { method: "POST" }
+      );
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Failed to reactivate partner");
+      }
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Failed to reactivate partner");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   const tabs = tabDefs.map((tab) => {
     if (tab.id === "kyc") {
@@ -68,11 +120,25 @@ export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
                 <h1 className="font-display text-display-md-mobile lg:text-display-md text-on-surface">
                   {partner.name}
                 </h1>
-                <Badge variant="success" dot>
-                  {partner.status === "Approved" ? "Approved" : partner.status}
+                <Badge
+                  variant={
+                    partner.status === "Approved"
+                      ? "success"
+                      : partner.status === "Suspended"
+                        ? "neutral"
+                        : partner.status === "Rejected"
+                          ? "error"
+                          : "warning"
+                  }
+                  dot={partner.status !== "Suspended"}
+                >
+                  {partner.status}
                 </Badge>
                 {detail.accountStatus === "Active" ? (
                   <Badge variant="lime">Active</Badge>
+                ) : null}
+                {detail.accountStatus === "Suspended" ? (
+                  <Badge variant="error">Account suspended</Badge>
                 ) : null}
               </div>
               <p className="font-label text-label-lg text-primary tabular-nums mt-0.5">{partner.id}</p>
@@ -86,10 +152,32 @@ export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
               <Pencil className="w-4 h-4" aria-hidden />
               Edit Partner
             </Button>
-            <Button variant="secondary" className="text-label-md py-gutter-sm text-danger-accent">
-              <ShieldBan className="w-4 h-4" aria-hidden />
-              Suspend Partner
-            </Button>
+            {canSuspend ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="text-label-md py-gutter-sm text-danger-accent"
+                disabled={actionLoading}
+                onClick={() => {
+                  setActionError(null);
+                  setSuspendOpen(true);
+                }}
+              >
+                <ShieldBan className="w-4 h-4" aria-hidden />
+                Suspend Partner
+              </Button>
+            ) : null}
+            {isSuspended ? (
+              <Button
+                type="button"
+                variant="primary"
+                className="text-label-md py-gutter-sm"
+                disabled={actionLoading}
+                onClick={() => void handleReactivate()}
+              >
+                Reactivate Partner
+              </Button>
+            ) : null}
             <Button variant="icon" aria-label="More actions">
               <MoreHorizontal className="w-4 h-4" aria-hidden />
             </Button>
@@ -139,7 +227,87 @@ export function PartnerDetailView({ detail }: { detail: PartnerDetail }) {
           {activeTab === "activity" && <ActivityPanel detail={detail} />}
         </div>
       </section>
+
+      {actionError ? (
+        <p className="font-body text-body-sm text-danger-accent" role="alert">
+          {actionError}
+        </p>
+      ) : null}
+
+      {suspendOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-on-background/50"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="suspend-partner-title"
+        >
+          <SuspendPartnerDialog
+            partnerName={partner.name}
+            reason={suspendReason}
+            loading={actionLoading}
+            onReasonChange={setSuspendReason}
+            onCancel={() => {
+              if (actionLoading) return;
+              setSuspendOpen(false);
+              setSuspendReason("");
+            }}
+            onConfirm={() => void handleSuspend()}
+          />
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function SuspendPartnerDialog({
+  partnerName,
+  reason,
+  loading,
+  onReasonChange,
+  onCancel,
+  onConfirm,
+}: {
+  partnerName: string;
+  reason: string;
+  loading: boolean;
+  onReasonChange: (v: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <article className="w-full max-w-md bg-surface border border-border rounded-lg shadow-lg p-gutter-xl space-y-gutter-md">
+      <h2 id="suspend-partner-title" className="font-headline text-headline-md text-on-surface">
+        Suspend partner
+      </h2>
+      <p className="font-body text-body-sm text-muted-text">
+        Suspend <span className="text-on-surface font-medium">{partnerName}</span>? They will lose
+        access to the partner app and cannot manage listings or bookings until reactivated.
+      </p>
+      <label className="block">
+        <span className="font-label text-label-md text-muted-text">Reason (optional)</span>
+        <textarea
+          value={reason}
+          onChange={(e) => onReasonChange(e.target.value)}
+          rows={3}
+          className="mt-gutter-xs w-full rounded-sm border border-border bg-background px-3 py-2 font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          placeholder="e.g. Policy violation, pending investigation..."
+        />
+      </label>
+      <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm">
+        <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="text-danger-accent border-danger-accent/40"
+          disabled={loading}
+          onClick={onConfirm}
+        >
+          {loading ? "Suspending…" : "Confirm suspension"}
+        </Button>
+      </div>
+    </article>
   );
 }
 

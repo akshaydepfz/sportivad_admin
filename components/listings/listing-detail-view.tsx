@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import { DetailTabBar, type DetailTabItem } from "@/components/admin/detail-tab-bar";
@@ -69,8 +70,42 @@ export function ListingDetailView({
   detail: ListingDetail;
   source?: "api" | "mock";
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ListingDetailTab>("overview");
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [changesOpen, setChangesOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [changeMessage, setChangeMessage] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const { listing } = detail;
+
+  const canModerate = listing.status === "Under Review";
+
+  async function postModeration(path: string, body?: Record<string, string>) {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/listings/${encodeURIComponent(listing.id)}${path}`, {
+        method: "POST",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(payload?.error ?? "Action failed");
+      }
+      setRejectOpen(false);
+      setChangesOpen(false);
+      setRejectReason("");
+      setChangeMessage("");
+      router.refresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl mx-auto space-y-gutter-xl pb-section">
@@ -114,16 +149,42 @@ export function ListingDetailView({
                   {listing.city}, {detail.state}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-gutter-sm shrink-0">
-                <Button variant="secondary" className="text-danger-accent border-danger-accent/40">
-                  Reject
-                </Button>
-                <Button variant="secondary">Request Changes</Button>
-                <Button variant="primary">
-                  <span className="text-accent-lime">✓</span>
-                  Approve & Publish
-                </Button>
-              </div>
+              {canModerate ? (
+                <div className="flex flex-wrap gap-gutter-sm shrink-0">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-danger-accent border-danger-accent/40"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setActionError(null);
+                      setRejectOpen(true);
+                    }}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setActionError(null);
+                      setChangesOpen(true);
+                    }}
+                  >
+                    Request Changes
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={actionLoading}
+                    onClick={() => void postModeration("/approve")}
+                  >
+                    <span className="text-accent-lime">✓</span>
+                    {actionLoading ? "Publishing…" : "Approve & Publish"}
+                  </Button>
+                </div>
+              ) : null}
             </div>
             <div className="flex flex-wrap gap-gutter-lg text-body-sm">
               <Meta label="Partner" value={listing.partnerName} />
@@ -171,17 +232,47 @@ export function ListingDetailView({
                 Assigned to {detail.moderatorName}
               </p>
             </div>
-            <div className="flex flex-col gap-gutter-sm">
-              <Button variant="secondary" className="w-full justify-center text-danger-accent">
-                Reject
-              </Button>
-              <Button variant="secondary" className="w-full justify-center">
-                Request Changes
-              </Button>
-              <Button variant="primary" className="w-full justify-center">
-                Approve & Publish
-              </Button>
-            </div>
+            {canModerate ? (
+              <div className="flex flex-col gap-gutter-sm">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-center text-danger-accent"
+                  disabled={actionLoading}
+                  onClick={() => {
+                    setActionError(null);
+                    setRejectOpen(true);
+                  }}
+                >
+                  Reject
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-center"
+                  disabled={actionLoading}
+                  onClick={() => {
+                    setActionError(null);
+                    setChangesOpen(true);
+                  }}
+                >
+                  Request Changes
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  className="w-full justify-center"
+                  disabled={actionLoading}
+                  onClick={() => void postModeration("/approve")}
+                >
+                  {actionLoading ? "Publishing…" : "Approve & Publish"}
+                </Button>
+              </div>
+            ) : (
+              <p className="font-body text-body-sm text-muted-text">
+                No moderation actions — listing is not under review.
+              </p>
+            )}
             <label className="block space-y-gutter-xs">
               <span className="font-label text-label-md text-muted-text">Internal notes</span>
               <textarea
@@ -193,6 +284,106 @@ export function ListingDetailView({
           </aside>
         </div>
       </section>
+
+      {actionError ? (
+        <p className="font-body text-body-sm text-danger-accent" role="alert">
+          {actionError}
+        </p>
+      ) : null}
+
+      {rejectOpen ? (
+        <ModerationDialog
+          title="Reject listing"
+          description={`Reject ${listing.title}? The partner will see your reason in the partner app.`}
+          fieldLabel="Rejection reason"
+          fieldValue={rejectReason}
+          confirmLabel={actionLoading ? "Rejecting…" : "Confirm rejection"}
+          loading={actionLoading}
+          onFieldChange={setRejectReason}
+          onCancel={() => {
+            if (actionLoading) return;
+            setRejectOpen(false);
+            setRejectReason("");
+          }}
+          onConfirm={() => void postModeration("/reject", { reason: rejectReason })}
+        />
+      ) : null}
+
+      {changesOpen ? (
+        <ModerationDialog
+          title="Request changes"
+          description={`Send ${listing.partnerName} feedback. The listing will move to rejected so they can fix and resubmit.`}
+          fieldLabel="What should the partner update?"
+          fieldValue={changeMessage}
+          confirmLabel={actionLoading ? "Sending…" : "Send change request"}
+          loading={actionLoading}
+          onFieldChange={setChangeMessage}
+          onCancel={() => {
+            if (actionLoading) return;
+            setChangesOpen(false);
+            setChangeMessage("");
+          }}
+          onConfirm={() => void postModeration("/request-changes", { message: changeMessage })}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ModerationDialog({
+  title,
+  description,
+  fieldLabel,
+  fieldValue,
+  confirmLabel,
+  loading,
+  onFieldChange,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  description: string;
+  fieldLabel: string;
+  fieldValue: string;
+  confirmLabel: string;
+  loading: boolean;
+  onFieldChange: (v: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-gutter-lg bg-on-background/50"
+      role="dialog"
+      aria-modal="true"
+    >
+      <article className="w-full max-w-md bg-surface border border-border rounded-lg shadow-lg p-gutter-xl space-y-gutter-md">
+        <h2 className="font-headline text-headline-md text-on-surface">{title}</h2>
+        <p className="font-body text-body-sm text-muted-text">{description}</p>
+        <label className="block">
+          <span className="font-label text-label-md text-muted-text">{fieldLabel}</span>
+          <textarea
+            value={fieldValue}
+            onChange={(e) => onFieldChange(e.target.value)}
+            rows={4}
+            className="mt-gutter-xs w-full rounded-sm border border-border bg-background px-3 py-2 font-body text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          />
+        </label>
+        <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm">
+          <Button type="button" variant="secondary" disabled={loading} onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="text-danger-accent border-danger-accent/40"
+            disabled={loading || !fieldValue.trim()}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      </article>
     </div>
   );
 }

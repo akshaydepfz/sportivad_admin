@@ -12,12 +12,12 @@ import {
   MapPin,
   MoreHorizontal,
   Phone,
-  Plus,
   Search,
   ShieldAlert,
 } from "lucide-react";
 import type { AdminPartnersListResult } from "@/lib/partners/admin-partners";
 import { displayPartnerId } from "@/lib/partners/map-from-api";
+import { downloadPartnersExcel } from "@/lib/export/partners-excel";
 import { type Partner, type PartnerTab } from "@/lib/partners-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,6 +142,12 @@ export function PartnersManagement({ initial }: { initial: AdminPartnersListResu
     });
   }
 
+  function handleExportPartners() {
+    const rows =
+      selected.size > 0 ? filtered.filter((p) => selected.has(p.id)) : filtered;
+    downloadPartnersExcel(rows);
+  }
+
   return (
     <>
       <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl w-full mx-auto space-y-gutter-xl">
@@ -163,16 +169,15 @@ export function PartnersManagement({ initial }: { initial: AdminPartnersListResu
               ) : null}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-gutter-md">
-            <Button variant="primary">
-              <Download className="w-4 h-4 text-accent-lime" aria-hidden />
-              Export Partners
-            </Button>
-            <Button variant="secondary" className="py-gutter-sm text-label-lg">
-              <Plus className="w-4 h-4 text-primary" aria-hidden />
-              Add Partner
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={handleExportPartners}
+          >
+            <Download className="w-4 h-4 text-accent-lime" aria-hidden />
+            Export Partners
+          </Button>
         </section>
 
         <section

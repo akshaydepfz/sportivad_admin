@@ -8,7 +8,6 @@ import {
   Download,
   MapPin,
   MoreHorizontal,
-  Plus,
   Search,
   ShieldAlert,
   Star,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import type { AdminListingsListResult } from "@/lib/listings/admin-listings";
 import { displayListingId } from "@/lib/listings/map-from-api";
+import { downloadListingsExcel } from "@/lib/export/listings-excel";
 import { type Listing, type ListingTab, type ListingTypeTab } from "@/lib/listings-data";
 import { ListingCoverImage } from "@/components/listings/listing-cover-image";
 import { Badge } from "@/components/ui/badge";
@@ -172,6 +172,16 @@ export function ListingsManagement({ initial }: { initial: AdminListingsListResu
     setSearch("");
   }
 
+  function rowsToExport() {
+    return selected.size > 0
+      ? filtered.filter((l) => selected.has(l.id))
+      : filtered;
+  }
+
+  function handleExportListings() {
+    downloadListingsExcel(rowsToExport());
+  }
+
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl w-full mx-auto space-y-gutter-xl">
       <section
@@ -192,16 +202,16 @@ export function ListingsManagement({ initial }: { initial: AdminListingsListResu
             ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-gutter-md">
-          <Button variant="secondary" className="py-gutter-sm text-label-lg">
-            <Download className="w-4 h-4 text-primary" aria-hidden />
-            Export Listings
-          </Button>
-          <Button variant="primary" className="py-gutter-sm text-label-lg">
-            <Plus className="w-4 h-4 text-accent-lime" aria-hidden />
-            Add Listing
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          className="py-gutter-sm text-label-lg"
+          disabled={filtered.length === 0}
+          onClick={handleExportListings}
+        >
+          <Download className="w-4 h-4 text-primary" aria-hidden />
+          Export Listings
+        </Button>
       </section>
 
       <section
@@ -402,6 +412,7 @@ export function ListingsManagement({ initial }: { initial: AdminListingsListResu
                 </button>
                 <button
                   type="button"
+                  onClick={handleExportListings}
                   className="px-gutter-md py-1 rounded-sm bg-surface border border-border text-on-surface hover:bg-surface-subtle font-label text-label-md"
                 >
                   Export Selected

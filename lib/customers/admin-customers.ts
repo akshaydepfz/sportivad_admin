@@ -17,6 +17,7 @@ import {
 import type {
   BackendCustomerDetail,
   BackendCustomerListPayload,
+  BackendUser,
 } from "@/lib/sportivad/api-types";
 import { getAccessTokenFromCookies } from "@/lib/auth/session.server";
 import {
@@ -116,4 +117,34 @@ export async function fetchAdminCustomerDetail(
     detail: mapBackendCustomerDetail(row),
     source: "api",
   };
+}
+
+export async function suspendAdminCustomer(
+  customerId: string,
+  options?: { reason?: string }
+): Promise<BackendUser> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to suspend customers.");
+  }
+  return sportivadBearerFetch<BackendUser>(
+    `/admin/customers/${encodeURIComponent(customerId)}/suspend`,
+    token,
+    {
+      method: "POST",
+      body: options?.reason?.trim() ? { reason: options.reason.trim() } : {},
+    }
+  );
+}
+
+export async function reactivateAdminCustomer(customerId: string): Promise<BackendUser> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to reactivate customers.");
+  }
+  return sportivadBearerFetch<BackendUser>(
+    `/admin/customers/${encodeURIComponent(customerId)}/reactivate`,
+    token,
+    { method: "POST", body: {} }
+  );
 }

@@ -97,3 +97,33 @@ export async function fetchAdminPartnerDetail(
     throw e;
   }
 }
+
+export async function suspendAdminPartner(
+  partnerId: string,
+  options?: { reason?: string }
+): Promise<BackendPartner> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to suspend partners.");
+  }
+  return sportivadBearerFetch<BackendPartner>(
+    `/admin/partners/${encodeURIComponent(partnerId)}/suspend`,
+    token,
+    {
+      method: "POST",
+      body: options?.reason?.trim() ? { reason: options.reason.trim() } : {},
+    }
+  );
+}
+
+export async function reactivateAdminPartner(partnerId: string): Promise<BackendPartner> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to reactivate partners.");
+  }
+  return sportivadBearerFetch<BackendPartner>(
+    `/admin/partners/${encodeURIComponent(partnerId)}/reactivate`,
+    token,
+    { method: "POST", body: {} }
+  );
+}

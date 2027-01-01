@@ -131,3 +131,47 @@ export async function fetchAdminCoplayerDetail(
     source: "api",
   };
 }
+
+export async function hideAdminCoplayerMatch(
+  matchId: string,
+  options: { reason: string; note?: string }
+): Promise<void> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to hide matches.");
+  }
+  await sportivadBearerFetch(`/admin/coplayer-matches/${encodeURIComponent(matchId)}/hide`, token, {
+    method: "POST",
+    body: { reason: options.reason, note: options.note?.trim() || undefined },
+  });
+}
+
+export async function restoreAdminCoplayerMatch(matchId: string): Promise<void> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to restore matches.");
+  }
+  await sportivadBearerFetch(
+    `/admin/coplayer-matches/${encodeURIComponent(matchId)}/restore`,
+    token,
+    { method: "POST", body: {} }
+  );
+}
+
+export async function cancelAdminCoplayerMatch(
+  matchId: string,
+  options: { reason: string; note?: string }
+): Promise<void> {
+  const token = await adminAccessToken();
+  if (!token) {
+    throw new Error("Sign in and configure SPORTIVAD_API_BASE_URL to cancel matches.");
+  }
+  await sportivadBearerFetch(
+    `/admin/coplayer-matches/${encodeURIComponent(matchId)}/cancel`,
+    token,
+    {
+      method: "POST",
+      body: { reason: options.reason, note: options.note?.trim() || undefined },
+    }
+  );
+}

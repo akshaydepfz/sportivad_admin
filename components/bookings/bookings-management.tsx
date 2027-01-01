@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { AdminBookingsListResult } from "@/lib/bookings/admin-bookings";
+import { downloadBookingsExcel } from "@/lib/export/bookings-excel";
 import {
   type Booking,
   type BookingTab,
@@ -187,6 +188,12 @@ export function BookingsManagement({ initial }: { initial: AdminBookingsListResu
     setSearch("");
   }
 
+  function handleExportBookings() {
+    const rows =
+      selected.size > 0 ? filtered.filter((b) => selected.has(b.id)) : filtered;
+    downloadBookingsExcel(rows);
+  }
+
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl w-full mx-auto space-y-gutter-xl">
       <section
@@ -218,7 +225,13 @@ export function BookingsManagement({ initial }: { initial: AdminBookingsListResu
             <option value="today">Today (23 Dec)</option>
             <option value="90d">Last 90 Days</option>
           </select>
-          <Button variant="secondary" className="py-gutter-sm text-label-lg">
+          <Button
+            type="button"
+            variant="secondary"
+            className="py-gutter-sm text-label-lg"
+            disabled={filtered.length === 0}
+            onClick={handleExportBookings}
+          >
             <Download className="w-4 h-4 text-primary" aria-hidden />
             Export Bookings
           </Button>
@@ -372,7 +385,12 @@ export function BookingsManagement({ initial }: { initial: AdminBookingsListResu
               <span className="font-label text-label-lg text-on-primary-tint tabular-nums">
                 {selected.size} booking{selected.size === 1 ? "" : "s"} selected
               </span>
-              <Button variant="secondary" className="py-1.5 text-label-md">
+              <Button
+                type="button"
+                variant="secondary"
+                className="py-1.5 text-label-md"
+                onClick={handleExportBookings}
+              >
                 Export Selected
               </Button>
               <button

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { AdminCoplayersListResult } from "@/lib/co-players/admin-co-players";
 import { displayMatchId } from "@/lib/co-players/map-from-api";
+import { downloadCoPlayersExcel } from "@/lib/export/co-players-excel";
 import {
   type CoPlayerMatch,
   type MatchTab,
@@ -152,7 +153,13 @@ export function CoPlayersManagement({ initial }: { initial: AdminCoplayersListRe
     setHideModalMatch(null);
   }
 
+  function handleExportActivity() {
+    const ok = downloadCoPlayersExcel(filtered, { reportedQueue: reportedQueue });
+    if (ok) showToast("Export started");
+  }
+
   const reportedTabBadge = tabCounts.Reported;
+  const canExport = filtered.length > 0 || reportedQueue.length > 0;
 
   return (
     <div className="p-gutter-lg lg:p-page-margin max-w-screen-2xl w-full mx-auto space-y-gutter-xl pb-section">
@@ -175,7 +182,13 @@ export function CoPlayersManagement({ initial }: { initial: AdminCoplayersListRe
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <Button variant="secondary" className="py-gutter-sm text-label-lg">
+          <Button
+            type="button"
+            variant="secondary"
+            className="py-gutter-sm text-label-lg"
+            disabled={!canExport}
+            onClick={handleExportActivity}
+          >
             <Download className="w-4 h-4 text-muted-text" aria-hidden />
             Export Activity
           </Button>
