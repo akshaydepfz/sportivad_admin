@@ -3,15 +3,12 @@ import {
   Building2,
   CalendarCheck,
   ClipboardList,
-  Compass,
-  Gift,
   IndianRupee,
   LayoutDashboard,
   LifeBuoy,
   MapPin,
   Megaphone,
   Settings,
-  Shield,
   UserRound,
   Users,
   Wallet,
@@ -77,7 +74,7 @@ export const adminNavigation: NavSection[] = [
       {
         id: "settlements",
         label: "Settlements",
-        href: "#settlements",
+        href: "/settlements",
         icon: Wallet,
       },
       {
@@ -98,21 +95,9 @@ export const adminNavigation: NavSection[] = [
     title: "PLATFORM",
     items: [
       {
-        id: "discovery",
-        label: "Discovery & Content",
-        href: "#discovery",
-        icon: Compass,
-      },
-      {
-        id: "promotions",
-        label: "Promotions",
-        href: "/promotions",
-        icon: Gift,
-      },
-      {
         id: "notifications",
         label: "Notifications",
-        href: "#notifications",
+        href: "/notifications",
         icon: Megaphone,
       },
       {
@@ -129,7 +114,7 @@ export const adminNavigation: NavSection[] = [
       {
         id: "reports",
         label: "Reports & Analytics",
-        href: "#reports",
+        href: "/reports",
         icon: ClipboardList,
       },
       {
@@ -137,12 +122,6 @@ export const adminNavigation: NavSection[] = [
         label: "Settings & Team",
         href: "/settings",
         icon: Settings,
-      },
-      {
-        id: "audit",
-        label: "Audit Logs",
-        href: "#audit",
-        icon: Shield,
       },
     ],
   },

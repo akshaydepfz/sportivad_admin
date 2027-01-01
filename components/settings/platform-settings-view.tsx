@@ -398,9 +398,6 @@ export function PlatformSettingsView() {
                 <Shield className="w-4 h-4" aria-hidden />
                 Manage Team
               </Button>
-              <Link href="#audit" className="font-label text-label-md text-primary hover:underline self-center">
-                View Audit Logs
-              </Link>
             </div>
             <dl className="grid sm:grid-cols-2 gap-gutter-md font-body text-body-sm">
               <section>
@@ -422,7 +419,7 @@ export function PlatformSettingsView() {
             </dl>
           </SettingsSection>
 
-          <SettingsSection id="audit" title="Recent Configuration Activity">
+          <SettingsSection id="config-activity" title="Recent Configuration Activity">
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[720px] text-left text-body-sm">
                 <thead className="bg-surface-subtle/80 border-b border-border font-label text-label-sm text-muted-text uppercase">
@@ -510,7 +507,7 @@ function SettingsSection({
   badge,
   children,
 }: {
-  id: SettingsSectionId | "audit";
+  id: SettingsSectionId | "config-activity";
   title: string;
   description?: string;
   badge?: string;
