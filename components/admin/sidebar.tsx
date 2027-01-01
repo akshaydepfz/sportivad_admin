@@ -102,10 +102,10 @@ export function Sidebar({
           className="w-full flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded-sm hover:bg-surface-subtle transition-colors text-left"
         >
           <span className="w-9 h-9 rounded-full bg-primary-tint text-primary flex items-center justify-center font-label text-label-lg shrink-0">
-            VN
+            SA
           </span>
           <span className="flex-1 min-w-0">
-            <p className="font-label text-label-lg text-on-surface truncate">Vikram Nair</p>
+            <p className="font-label text-label-lg text-on-surface truncate">Sportivad Admin</p>
             <p className="font-body text-body-sm text-muted-text truncate">Super Admin</p>
           </span>
           <ChevronDown className="w-4 h-4 text-muted-text shrink-0" aria-hidden />

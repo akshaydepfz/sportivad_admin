@@ -258,7 +258,7 @@ export function SupportCenterManagement() {
               label="Agent"
               value={agent}
               onChange={setAgent}
-              options={["All", "Ananya Rao", "Vikram Nair", "Support Team", "Unassigned"]}
+              options={["All", "Ananya Rao", "Sportivad Admin", "Support Team", "Unassigned"]}
               format={(v) => (v === "All" ? "Agent: All" : v)}
             />
             <button

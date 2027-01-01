@@ -78,7 +78,7 @@ export type TicketDetail = {
 export const supportAgents = [
   "Support Team",
   "Ananya Rao",
-  "Vikram Nair",
+  "Sportivad Admin",
   "Unassigned",
 ] as const;
 

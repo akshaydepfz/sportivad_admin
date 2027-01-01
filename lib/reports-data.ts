@@ -60,7 +60,7 @@ export const savedReports: SavedReport[] = [
     lastGenerated: "21 Dec 2026, 11:30 PM",
     format: "CSV",
     schedule: "Weekly",
-    generatedBy: "Vikram Nair",
+    generatedBy: "Sportivad Admin",
   },
   {
     id: "RPT-PAY-008",

@@ -181,7 +181,7 @@ const smashArenaCourtsDetail: ListingDetail = {
     { item: "Sports Shoes Rental", unit: "Per session", price: "₹80" },
   ],
   mediaUrls: [THUMB_BADMINTON, THUMB_BADMINTON, THUMB_TREK, THUMB_BADMINTON, THUMB_TREK],
-  moderatorName: "Vikram Nair",
+  moderatorName: "Sportivad Admin",
   history: [
     {
       title: "Submitted for review",
@@ -190,7 +190,7 @@ const smashArenaCourtsDetail: ListingDetail = {
     },
     {
       title: "Assigned moderator",
-      description: "Vikram Nair assigned to review pricing and media",
+      description: "Sportivad Admin assigned to review pricing and media",
       time: "23 Dec 2026, 11:05 AM",
     },
     {
@@ -244,7 +244,7 @@ function buildDetailFromListing(listing: Listing): ListingDetail {
     cancellationPolicy: "Standard Sportivad cancellation policy applies.",
     addOns: [],
     mediaUrls: [thumb],
-    moderatorName: "Vikram Nair",
+    moderatorName: "Sportivad Admin",
     history: [
       {
         title: `Status: ${listing.status}`,

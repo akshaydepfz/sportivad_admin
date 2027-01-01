@@ -83,7 +83,7 @@ export const notificationCampaigns: NotificationCampaign[] = [
     delivered: 38,
     opened: 31,
     failed: 0,
-    createdBy: "Vikram Nair",
+    createdBy: "Sportivad Admin",
   },
   {
     id: "NTF-2026-0839",
@@ -122,7 +122,7 @@ export const notificationCampaigns: NotificationCampaign[] = [
     delivered: 0,
     opened: 0,
     failed: 0,
-    createdBy: "Vikram Nair",
+    createdBy: "Sportivad Admin",
   },
 ];
 

@@ -86,7 +86,7 @@ export const supportTickets: SupportTicketSummary[] = [
     userType: "Partner",
     createdAt: "22 Dec 2026, 09:45 AM",
     lastUpdated: "38 mins ago",
-    assignedAgent: "Vikram Nair",
+    assignedAgent: "Sportivad Admin",
   },
   {
     id: "TKT-10484",
@@ -125,7 +125,7 @@ export const supportTickets: SupportTicketSummary[] = [
     userType: "Customer",
     createdAt: "21 Dec 2026, 06:15 PM",
     lastUpdated: "5 hrs ago",
-    assignedAgent: "Vikram Nair",
+    assignedAgent: "Sportivad Admin",
   },
 ];
 

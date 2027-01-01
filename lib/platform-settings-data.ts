@@ -26,7 +26,7 @@ export const settingsNav: {
 export const platformMeta = {
   environment: "Production",
   lastUpdated: "22 Dec 2026, 09:45 AM",
-  updatedBy: "Vikram Nair",
+  updatedBy: "Sportivad Admin",
 };
 
 export const generalDefaults = {
@@ -56,7 +56,7 @@ export const commissionHistory = [
   {
     previous: "2.0%",
     newRate: "2.5%",
-    changedBy: "Vikram Nair",
+    changedBy: "Sportivad Admin",
     effective: "01 Oct 2026",
     updatedAt: "28 Sep 2026, 04:15 PM",
   },
@@ -136,14 +136,14 @@ export const configActivity = [
     setting: "Booking Cancellation Window",
     previous: "4 hours",
     next: "6 hours",
-    by: "Vikram Nair",
+    by: "Sportivad Admin",
     at: "22 Dec 2026, 09:45 AM",
   },
   {
     setting: "Platform Commission",
     previous: "2.0%",
     next: "2.5%",
-    by: "Vikram Nair",
+    by: "Sportivad Admin",
     at: "28 Sep 2026, 04:15 PM",
   },
 ];
